@@ -15,6 +15,7 @@ import (
 	"github.com/jaesung9507/playgo/stream/platform/cime"
 	"github.com/jaesung9507/playgo/stream/platform/kbs"
 	"github.com/jaesung9507/playgo/stream/platform/kick"
+	"github.com/jaesung9507/playgo/stream/platform/mbc"
 	"github.com/jaesung9507/playgo/stream/platform/naver"
 	"github.com/jaesung9507/playgo/stream/platform/pandatv"
 	"github.com/jaesung9507/playgo/stream/platform/popkontv"
@@ -56,6 +57,8 @@ func NewHTTPClient(parsedURL *url.URL) (stream.Client, error) {
 		return sbs.New(parsedURL), nil
 	case "onair.kbs.co.kr", "vod.kbs.co.kr":
 		return kbs.New(parsedURL), nil
+	case "onair.imbc.com", "program.imbc.com", "playvod.imbc.com":
+		return mbc.New(parsedURL), nil
 	case "tiktok.com", "www.tiktok.com":
 		return tiktok.New(parsedURL), nil
 	case "chzzk.naver.com", "tv.naver.com", "view.shoppinglive.naver.com", "comic.naver.com":
