@@ -127,21 +127,25 @@ func GetVOD(client *http.Client, htmlURL *url.URL) (*VOD, error) {
 	}
 	defer resp.Body.Close()
 
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("status code: %d", resp.StatusCode)
+	}
+
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, err
 	}
 
-	m := regexp.MustCompile(`var\s+itemId\s*=\s*"([^"]+)"`).FindSubmatch(data)
-	if len(m) < 2 {
-		return nil, fmt.Errorf("not found data: content-length=%d", len(data))
-	}
-
 	result := &VOD{
-		ItemID:      string(m[1]),
+		ItemID:      "-1",
 		BroadcastID: htmlURL.Query().Get("bid"),
 		apiPath:     "/Player/PlayURLUtil",
 		referer:     htmlURL.String(),
+	}
+
+	m := regexp.MustCompile(`var\s+itemId\s*=\s*"([^"]+)"`).FindSubmatch(data)
+	if len(m) > 1 {
+		result.ItemID = string(m[1])
 	}
 
 	m = regexp.MustCompile(`var\s+broadcastId\s*=\s*"([^"]+)"`).FindSubmatch(data)
