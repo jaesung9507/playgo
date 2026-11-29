@@ -67,6 +67,10 @@ The following platforms are supported via direct URL input.
 | MBC | Editor's Pick | https://program.imbc.com/EditorPick/{cornerID}/{broadcastID} |
 | MBC | Now Free | https://playvod.imbc.com/NowFree/FreePlay?bid={broadcastID} |
 | MBC | VOD | https://playvod.imbc.com/Templete/{viewType}?bid={broadcastID} |
+| JTBC | On Air | https://onair.jtbc.co.kr/ |
+| JTBC | TV | https://tv.jtbc.co.kr/{type}/pr{programID}/pm{menuID}/{contentID}/view |
+| JTBC | VOD | https://vod.jtbc.co.kr/player/{type}[/{id}]/{vodID} |
+| JTBC | News | https://news.jtbc.co.kr/{type}/{articleIdx} |
 
 ### General Features
 - Cross-platform support (Windows, macOS, Linux)
