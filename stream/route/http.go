@@ -3,16 +3,20 @@ package route
 import (
 	"fmt"
 	"io"
+	"log"
 	"net/url"
 	"path"
 	"path/filepath"
 
 	"github.com/deepch/vdk/format/flv"
+	"golang.org/x/net/publicsuffix"
+
 	"github.com/jaesung9507/playgo/stream"
 	"github.com/jaesung9507/playgo/stream/codec/h26x/h264"
 	"github.com/jaesung9507/playgo/stream/codec/h26x/h265"
 	"github.com/jaesung9507/playgo/stream/format/ts"
 	"github.com/jaesung9507/playgo/stream/platform/cime"
+	"github.com/jaesung9507/playgo/stream/platform/ebs"
 	"github.com/jaesung9507/playgo/stream/platform/jtbc"
 	"github.com/jaesung9507/playgo/stream/platform/kbs"
 	"github.com/jaesung9507/playgo/stream/platform/kick"
@@ -45,28 +49,36 @@ func getHTTPDemuxer(ext string) stream.GetNetworkDemuxerFunc {
 }
 
 func NewHTTPClient(parsedURL *url.URL) (stream.Client, error) {
-	switch parsedURL.Host {
+	eTLDPlus1, err := publicsuffix.EffectiveTLDPlusOne(parsedURL.Hostname())
+	if err != nil {
+		log.Printf("[ROUTE] failed to get registrable domain (%s): %v", parsedURL.Host, err)
+		eTLDPlus1 = parsedURL.Host
+	}
+
+	switch eTLDPlus1 {
 	case "ci.me":
 		return cime.New(parsedURL), nil
-	case "kick.com", "www.kick.com":
+	case "kick.com":
 		return kick.New(parsedURL), nil
-	case "pandalive.co.kr", "www.pandalive.co.kr":
+	case "pandalive.co.kr":
 		return pandatv.New(parsedURL), nil
-	case "popkontv.com", "www.popkontv.com":
+	case "popkontv.com":
 		return popkontv.New(parsedURL), nil
-	case "sbs.co.kr", "www.sbs.co.kr", "allvod.sbs.co.kr", "programs.sbs.co.kr":
+	case "sbs.co.kr":
 		return sbs.New(parsedURL), nil
-	case "onair.kbs.co.kr", "vod.kbs.co.kr":
+	case "kbs.co.kr":
 		return kbs.New(parsedURL), nil
-	case "onair.imbc.com", "program.imbc.com", "playvod.imbc.com":
+	case "imbc.com":
 		return mbc.New(parsedURL), nil
-	case "onair.jtbc.co.kr", "tv.jtbc.co.kr", "vod.jtbc.co.kr", "news.jtbc.co.kr":
+	case "ebs.co.kr":
+		return ebs.New(parsedURL), nil
+	case "jtbc.co.kr":
 		return jtbc.New(parsedURL), nil
-	case "tiktok.com", "www.tiktok.com":
+	case "tiktok.com":
 		return tiktok.New(parsedURL), nil
-	case "chzzk.naver.com", "tv.naver.com", "view.shoppinglive.naver.com", "comic.naver.com":
+	case "naver.com":
 		return naver.New(parsedURL), nil
-	case "youtube.com", "www.youtube.com", "music.youtube.com", "youtu.be", "youtubekids.com", "www.youtubekids.com":
+	case "youtube.com", "youtu.be", "youtubekids.com":
 		return youtube.New(parsedURL), nil
 	default:
 		ext := filepath.Ext(path.Base(parsedURL.Path))

@@ -67,6 +67,9 @@ The following platforms are supported via direct URL input.
 | MBC | Editor's Pick | https://program.imbc.com/EditorPick/{cornerID}/{broadcastID} |
 | MBC | Now Free | https://playvod.imbc.com/NowFree/FreePlay?bid={broadcastID} |
 | MBC | VOD | https://playvod.imbc.com/Templete/{viewType}?bid={broadcastID} |
+| EBS | On Air | https://www.ebs.co.kr/onair?mainTop&channelCodeString={channelCode} |
+| EBS | VOD | https://www.ebs.co.kr/tv/show?prodId={prodID}&lectId={lectID} |
+| EBS | News | https://news.ebs.co.kr/ebsnews/{menu}/{contentType}/{contentID}/H |
 | JTBC | On Air | https://onair.jtbc.co.kr/ |
 | JTBC | TV | https://tv.jtbc.co.kr/{type}/pr{programID}/pm{menuID}/{contentID}/view |
 | JTBC | VOD | https://vod.jtbc.co.kr/player/{type}[/{id}]/{vodID} |
