@@ -74,6 +74,9 @@ The following platforms are supported via direct URL input.
 | JTBC | TV | https://tv.jtbc.co.kr/{type}/pr{programID}/pm{menuID}/{contentID}/view |
 | JTBC | VOD | https://vod.jtbc.co.kr/player/{type}[/{id}]/{vodID} |
 | JTBC | News | https://news.jtbc.co.kr/{type}/{articleIdx} |
+| OBS | On Air | https://www.obs.co.kr/onair |
+| OBS | VOD | https://www.obs.co.kr/program?id={programID}&menu=vod&vod={vodID}[&clip={clipID}] |
+| OBS | News | https://www.obsnews.co.kr/news/articleView.html?idxno={idxNo} |
 
 ### General Features
 - Cross-platform support (Windows, macOS, Linux)
