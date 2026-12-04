@@ -27,6 +27,7 @@ import (
 	"github.com/jaesung9507/playgo/stream/platform/popkontv"
 	"github.com/jaesung9507/playgo/stream/platform/sbs"
 	"github.com/jaesung9507/playgo/stream/platform/tiktok"
+	"github.com/jaesung9507/playgo/stream/platform/tvchosun"
 	"github.com/jaesung9507/playgo/stream/platform/youtube"
 	"github.com/jaesung9507/playgo/stream/protocol/hls"
 	"github.com/jaesung9507/playgo/stream/protocol/http"
@@ -77,6 +78,8 @@ func NewHTTPClient(parsedURL *url.URL) (stream.Client, error) {
 		return jtbc.New(parsedURL), nil
 	case "obs.co.kr", "obsnews.co.kr":
 		return obs.New(parsedURL), nil
+	case "tvchosun.com":
+		return tvchosun.New(parsedURL), nil
 	case "tiktok.com":
 		return tiktok.New(parsedURL), nil
 	case "naver.com":

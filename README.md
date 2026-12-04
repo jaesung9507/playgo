@@ -77,6 +77,9 @@ The following platforms are supported via direct URL input.
 | OBS | On Air | https://www.obs.co.kr/onair |
 | OBS | VOD | https://www.obs.co.kr/program?id={programID}&menu=vod&vod={vodID}[&clip={clipID}] |
 | OBS | News | https://www.obsnews.co.kr/news/articleView.html?idxno={idxNo} |
+| TV CHOSUN | On Air | https://broadcast.tvchosun.com/onair/{channelName}.cstv[?bno={broadcastID}] |
+| TV CHOSUN | VOD | https://vod.tvchosun.com/vod/{section}/{programID}/{episodeCode}/vod.cstv |
+| TV CHOSUN | Program | https://broadcast.tvchosun.com/broadcast/program/{section}/{programID}/{episodeCode}/{viewType}/{contentID}.cstv |
 
 ### General Features
 - Cross-platform support (Windows, macOS, Linux)
