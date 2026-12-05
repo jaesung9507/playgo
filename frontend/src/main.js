@@ -5,31 +5,56 @@ import LockOffIcon from '~icons/mdi/lock-off';
 import {PlayStream, CloseStream, OpenFile, SetAlwaysOnTop, MsgBox, Quit} from '../bindings/github.com/jaesung9507/playgo/playerservice.js';
 import {Events} from '@wailsio/runtime';
 
-let mediaSource, sourceBuffer;
-let frameQueue = [];
-let isAppending = false;
-let isReconnecting = false;
-let isUserStopping = false;
 let autoReconnectEnabled = false;
-let autoReconnectCnt = 0;
-let autoReconnectTimeout = null;
+let alwaysOnTop = false;
+let tabs = [];
+let activeTab = 0;
+let nextTabID = 0;
 
 const storageKeyURL = "playgo:ui:url";
 const storageKeyAutoReconnect = "playgo:setting:autoReconnect";
 const storageKeyAlwaysOnTop = "playgo:setting:alwaysOnTop";
 
+const pagePrefix = "playgo://";
+
+const tabStrip = document.getElementById("tabStrip");
+const btnNewTab = document.getElementById("btnNewTab");
 const btnPlayGo = document.getElementById("btnPlayGo");
 const btnReconnect = document.getElementById("btnReconnect");
 const inputURL = document.getElementById("inputURL");
 const iconURL = document.getElementById("iconURL");
-const elVideo = document.getElementById("elVideo");
-const imgPoster = document.getElementById("imgPoster");
+const elVideos = document.getElementById("elVideos");
 const btnMenu = document.getElementById("btnMenu");
 const dropdownMenu = document.getElementById("dropdownMenu");
 const menuOpenFile = document.getElementById("menuOpenFile");
-const menuAutoReconnect = document.getElementById("menuAutoReconnect");
-const menuAlwaysOnTop = document.getElementById("menuAlwaysOnTop");
+const menuSettings = document.getElementById("menuSettings");
 const menuQuit = document.getElementById("menuQuit");
+
+const panels = Object.fromEntries(
+    Object.entries(import.meta.glob('./panels/*.html', {query: '?raw', import: 'default', eager: true}))
+        .map(([path, html]) => [path.replace('./panels/', '').replace('.html', ''), html])
+);
+
+const settings = {
+    autoReconnect: {
+        get: () => autoReconnectEnabled,
+        set: (on) => {
+            autoReconnectEnabled = on;
+            localStorage.setItem(storageKeyAutoReconnect, on);
+            if (!on) {
+                tabs.forEach(clearAutoReconnect);
+            }
+        },
+    },
+    alwaysOnTop: {
+        get: () => alwaysOnTop,
+        set: (on) => {
+            alwaysOnTop = on;
+            localStorage.setItem(storageKeyAlwaysOnTop, on);
+            SetAlwaysOnTop(on);
+        },
+    },
+};
 
 function setURLIcon(svg, title = "", color = "") {
     iconURL.innerHTML = svg;
@@ -38,56 +63,299 @@ function setURLIcon(svg, title = "", color = "") {
 }
 
 function initialize() {
-    const lastURL = localStorage.getItem(storageKeyURL);
-    if (lastURL) {
-        inputURL.value = lastURL;
-    }
+    tabs = [createTab()];
+    inputURL.value = localStorage.getItem(storageKeyURL) || "";
 
-    const isAutoReconnect = localStorage.getItem(storageKeyAutoReconnect);
-    if (isAutoReconnect === "true") {
-        autoReconnectEnabled = true;
-        menuAutoReconnect.classList.add("checked");
-    }
+    autoReconnectEnabled = localStorage.getItem(storageKeyAutoReconnect) === "true";
 
-    const isAlwaysOnTop = localStorage.getItem(storageKeyAlwaysOnTop);
-    if (isAlwaysOnTop === "true") {
+    alwaysOnTop = localStorage.getItem(storageKeyAlwaysOnTop) === "true";
+    if (alwaysOnTop) {
         SetAlwaysOnTop(true);
-        menuAlwaysOnTop.classList.add("checked");
     }
 
-    setURLIcon(EarthIcon);
+    renderTabs();
+    syncControls();
+    applySecure(tabs[activeTab]);
 }
 
-function clearAutoReconnet() {
-    if (autoReconnectTimeout !== null) {
-        clearTimeout(autoReconnectTimeout);
-        autoReconnectTimeout = null;
+function createPageView(name) {
+    const view = document.createElement("div");
+    view.className = "page-view";
+
+    const body = document.createElement("div");
+    body.className = "page-body";
+    body.innerHTML = panels[name] || "";
+    view.append(body);
+
+    view.addEventListener("change", (event) => {
+        const key = event.target.dataset.setting;
+        if (key) {
+            settings[key].set(event.target.checked);
+        }
+    });
+
+    for (const input of view.querySelectorAll("[data-setting]")) {
+        input.checked = settings[input.dataset.setting].get();
     }
+
+    return view;
 }
 
-function onPlayGo() {
-    if (btnPlayGo.innerText !== "PlayGo") {
-        isUserStopping = true;
-        CloseStream();
-    } else {
-        clearAutoReconnet();
-        const url = inputURL.value;
-        if (!url) {
+function createTab(url = "") {
+    const tab = {
+        id: String(nextTabID++),
+        url: "",
+        pageName: "",
+        view: document.createElement("div"),
+        video: document.createElement("video"),
+        poster: document.createElement("img"),
+        pageView: null,
+        mediaSource: null,
+        sourceBuffer: null,
+        frameQueue: [],
+        isAppending: false,
+        isPlaying: false,
+        isConnecting: false,
+        isReconnecting: false,
+        isUserStopping: false,
+        autoReconnectCnt: 0,
+        autoReconnectTimeout: null,
+        secure: null,
+    };
+
+    tab.view.className = "tab-view";
+    tab.view.hidden = true;
+    tab.video.controls = true;
+    tab.poster.src = "/poster.png";
+
+    tab.video.addEventListener("playing", () => {
+        tab.poster.style.display = "none";
+    });
+
+    tab.video.addEventListener("error", () => {
+        const error = tab.video.error;
+        if (!error) {
             return;
         }
 
-        localStorage.setItem(storageKeyURL, url);
-        btnPlayGo.innerText = "Cancel";
-        inputURL.disabled = true;
-        menuOpenFile.classList.add("disabled");
-        PlayStream(url).then(ok => {
-            if (!ok) {
-                btnPlayGo.innerText = "PlayGo";
-                inputURL.disabled = false;
-                menuOpenFile.classList.remove("disabled");
-            }
-        });
+        console.error(`video error: code=${error.code}, message=${error.message}`);
+        MsgBox(error.message);
+        stopTab(tab);
+    });
+
+    tab.view.append(tab.video, tab.poster);
+    elVideos.append(tab.view);
+    setTabURL(tab, url);
+
+    return tab;
+}
+
+function setTabURL(tab, url) {
+    tab.url = url;
+
+    if (!url.startsWith(pagePrefix)) {
+        if (tab.view.firstChild !== tab.video) {
+            tab.view.replaceChildren(tab.video, tab.poster);
+        }
+        return;
     }
+
+    const name = url.slice(pagePrefix.length);
+    if (tab.pageName !== name) {
+        tab.pageView = createPageView(name);
+        tab.pageName = name;
+    }
+    tab.view.replaceChildren(tab.pageView);
+}
+
+function findTab(id) {
+    return tabs.find(tab => tab.id === id) || null;
+}
+
+function tabTitle(tab) {
+    if (!tab.url) {
+        return "New Tab";
+    }
+
+    if (tab.url.startsWith(pagePrefix)) {
+        const name = tab.url.slice(pagePrefix.length);
+        return name[0].toUpperCase() + name.slice(1);
+    }
+
+    if (tab.url.startsWith("file://")) {
+        return decodeURIComponent(tab.url.slice(tab.url.lastIndexOf("/") + 1));
+    }
+
+    try {
+        return new URL(tab.url).hostname || tab.url;
+    } catch {
+        return tab.url;
+    }
+}
+
+function renderTabs() {
+    tabStrip.replaceChildren();
+
+    tabs.forEach((tab, index) => {
+        tab.view.hidden = index !== activeTab;
+
+        const el = document.createElement("div");
+        el.className = index === activeTab ? "tab active" : "tab";
+        el.dataset.index = index;
+        el.title = tab.url;
+
+        const title = document.createElement("span");
+        title.textContent = tabTitle(tab);
+        el.append(title);
+
+        const close = document.createElement("button");
+        close.className = "tab-close";
+        close.dataset.close = index;
+        close.textContent = "×";
+        el.append(close);
+
+        tabStrip.append(el);
+    });
+}
+
+function syncControls() {
+    const tab = tabs[activeTab];
+    const onPage = tab.url.startsWith(pagePrefix);
+
+    btnPlayGo.innerText = !tab.isPlaying ? "PlayGo" : tab.isConnecting ? "Cancel" : "Stop";
+    btnPlayGo.disabled = onPage;
+    inputURL.disabled = onPage || tab.isPlaying;
+    btnReconnect.disabled = onPage || !tab.isPlaying || tab.isConnecting;
+    menuOpenFile.classList.toggle("disabled", tab.isPlaying);
+}
+
+function activateTab(index) {
+    activeTab = index;
+    inputURL.value = tabs[index].url;
+    renderTabs();
+    syncControls();
+    applySecure(tabs[index]);
+}
+
+function closeTab(index) {
+    const tab = tabs[index];
+    CloseStream(tab.id);
+    tab.view.remove();
+
+    tabs.splice(index, 1);
+    if (tabs.length < 1) {
+        Quit();
+        return;
+    }
+
+    if (index === activeTab) {
+        activeTab = Math.min(activeTab, tabs.length - 1);
+        inputURL.value = tabs[activeTab].url;
+        applySecure(tabs[activeTab]);
+    } else if (index < activeTab) {
+        activeTab--;
+    }
+
+    renderTabs();
+    syncControls();
+}
+
+function newTab() {
+    tabs.push(createTab());
+    activeTab = tabs.length - 1;
+    inputURL.value = "";
+    renderTabs();
+    syncControls();
+    applySecure(tabs[activeTab]);
+    inputURL.focus();
+}
+
+function openPage(name) {
+    const url = pagePrefix + name;
+    const index = tabs.findIndex(tab => tab.url === url);
+    if (index >= 0) {
+        activateTab(index);
+        return;
+    }
+
+    tabs.push(createTab(url));
+    activeTab = tabs.length - 1;
+    inputURL.value = url;
+    renderTabs();
+    syncControls();
+    applySecure(tabs[activeTab]);
+}
+
+function clearAutoReconnect(tab) {
+    if (tab.autoReconnectTimeout !== null) {
+        clearTimeout(tab.autoReconnectTimeout);
+        tab.autoReconnectTimeout = null;
+    }
+}
+
+function reconnectTab(tab) {
+    if (tab.autoReconnectCnt > 0) {
+        tab.autoReconnectTimeout = setTimeout(() => {
+            if (autoReconnectEnabled) {
+                playTab(tab);
+            }
+            tab.autoReconnectTimeout = null;
+        }, 1000);
+    } else {
+        playTab(tab);
+    }
+    tab.autoReconnectCnt++;
+}
+
+function playTab(tab, url) {
+    url = url || tab.url;
+    if (!url || url.startsWith(pagePrefix)) {
+        return;
+    }
+
+    localStorage.setItem(storageKeyURL, url);
+    setTabURL(tab, url);
+    tab.isPlaying = true;
+    tab.isConnecting = true;
+    tab.secure = null;
+    renderTabs();
+    syncControls();
+
+    PlayStream(tab.id, url).then(ok => {
+        if (!ok) {
+            tab.isPlaying = false;
+            tab.isConnecting = false;
+            syncControls();
+        }
+    });
+}
+
+function stopTab(tab) {
+    tab.isUserStopping = true;
+    CloseStream(tab.id);
+}
+
+function onPlayGo() {
+    const tab = tabs[activeTab];
+
+    if (tab.isPlaying) {
+        stopTab(tab);
+        return;
+    }
+
+    clearAutoReconnect(tab);
+
+    const url = inputURL.value;
+    if (!url) {
+        return;
+    }
+
+    if (url.startsWith(pagePrefix)) {
+        openPage(url.slice(pagePrefix.length));
+        return;
+    }
+
+    playTab(tab, url);
 }
 
 btnPlayGo.addEventListener("click", onPlayGo);
@@ -98,8 +366,9 @@ btnMenu.addEventListener("click", () => {
 });
 
 btnReconnect.addEventListener("click", () => {
-    isReconnecting = true;
-    CloseStream();
+    const tab = tabs[activeTab];
+    tab.isReconnecting = true;
+    CloseStream(tab.id);
 });
 
 window.addEventListener("click", (event) => {
@@ -122,24 +391,24 @@ menuOpenFile.addEventListener("click", () => {
     }
 });
 
-menuAutoReconnect.addEventListener("click", () => {
-    autoReconnectEnabled = !menuAutoReconnect.classList.contains("checked");
-    menuAutoReconnect.classList.toggle("checked", autoReconnectEnabled);
-    localStorage.setItem(storageKeyAutoReconnect, autoReconnectEnabled);
-
-    if (!autoReconnectEnabled) {
-        clearAutoReconnet();
-    }
-});
-
-menuAlwaysOnTop.addEventListener("click", () => {
-    const isAlwaysOnTop = !menuAlwaysOnTop.classList.contains("checked");
-    SetAlwaysOnTop(isAlwaysOnTop);
-    menuAlwaysOnTop.classList.toggle("checked", isAlwaysOnTop);
-    localStorage.setItem(storageKeyAlwaysOnTop, isAlwaysOnTop);
-});
+menuSettings.addEventListener("click", () => openPage("settings"));
 
 menuQuit.addEventListener("click", Quit);
+
+btnNewTab.addEventListener("click", newTab);
+
+tabStrip.addEventListener("click", (event) => {
+    const close = event.target.closest("[data-close]");
+    if (close) {
+        closeTab(Number(close.dataset.close));
+        return;
+    }
+
+    const tab = event.target.closest(".tab");
+    if (tab && Number(tab.dataset.index) !== activeTab) {
+        activateTab(Number(tab.dataset.index));
+    }
+});
 
 inputURL.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
@@ -148,159 +417,177 @@ inputURL.addEventListener("keydown", (event) => {
     }
 });
 
-elVideo.addEventListener("playing", () => {
-    imgPoster.style.display = "none";
-});
+function resetVideo(tab) {
+    tab.poster.style.display = "block";
+    tab.frameQueue = [];
+    tab.isAppending = false;
+    tab.mediaSource = null;
+    tab.sourceBuffer = null;
+    tab.isPlaying = false;
+    tab.isConnecting = false;
+    tab.secure = null;
 
-elVideo.addEventListener("error", (e) => {
-    const error = elVideo.error;
-    if (error) {
-        console.error(`video error: code=${error.code}, message=${error.message}`, e);
-        MsgBox(error.message);
-        isUserStopping = true;
-        CloseStream();
+    if (tab.video.src) {
+        window.URL.revokeObjectURL(tab.video.src);
     }
-});
 
-function resetVideo() {
-    imgPoster.style.display = "block";
-    frameQueue = [];
-    isAppending = false;
-    mediaSource = null;
-    sourceBuffer = null;
+    tab.video.pause();
+    tab.video.removeAttribute("src");
+    tab.video.currentTime = 0;
+    tab.video.load();
 
-    if (elVideo.src) window.URL.revokeObjectURL(elVideo.src);
-
-    elVideo.pause();
-    elVideo.removeAttribute("src");
-    elVideo.currentTime = 0;
-    elVideo.load();
-
-    inputURL.disabled = false;
-    menuOpenFile.classList.remove("disabled");
-    btnPlayGo.innerText = "PlayGo";
-    btnReconnect.disabled = true;
-
-    setURLIcon(EarthIcon);
+    if (tab === tabs[activeTab]) {
+        syncControls();
+        applySecure(tab);
+    }
 }
 
 Events.On("OnSecureInfo", function (event) {
-    const [secured, trusted, info] = event.data;
-    if (secured) {
-        if (trusted) {
-            setURLIcon(LockIcon, "Connection secure\n\n" +
-                Object.entries(info).map(([k, v]) => `${k}: ${v}`).join("\n"));
-        } else {
-            setURLIcon(LockIcon, "Connection not verified\n\n" +
-                Object.entries(info).map(([k, v]) => `${k}: ${v}`).join("\n"), "firebrick");
-        }
-    } else {
-        setURLIcon(LockOffIcon, "Connection not secure", "firebrick");
+    const [id, secured, trusted, info] = event.data;
+    const tab = findTab(id);
+    if (!tab) {
+        return;
+    }
+
+    tab.secure = {secured, trusted, info};
+    if (tab === tabs[activeTab]) {
+        applySecure(tab);
     }
 });
 
-Events.On("OnInit", function (event) {
-    const [meta, init] = event.data;
-    btnPlayGo.innerText = "Stop";
-    btnReconnect.disabled = false;
-    mediaSource = new MediaSource();
-    elVideo.src = window.URL.createObjectURL(mediaSource);
+function applySecure(tab) {
+    const secure = tab.secure;
+    if (!secure) {
+        setURLIcon(EarthIcon);
+        return;
+    }
 
-    mediaSource.addEventListener("sourceopen", function () {
-        if (mediaSource.sourceBuffers.length > 0) return;
+    if (!secure.secured) {
+        setURLIcon(LockOffIcon, "Connection not secure", "firebrick");
+        return;
+    }
+
+    const details = Object.entries(secure.info).map(([k, v]) => `${k}: ${v}`).join("\n");
+    if (secure.trusted) {
+        setURLIcon(LockIcon, "Connection secure\n\n" + details);
+    } else {
+        setURLIcon(LockIcon, "Connection not verified\n\n" + details, "firebrick");
+    }
+}
+
+Events.On("OnInit", function (event) {
+    const [id, meta, init] = event.data;
+    const tab = findTab(id);
+    if (!tab) {
+        return;
+    }
+
+    tab.isConnecting = false;
+    tab.autoReconnectCnt = 0;
+    if (tab === tabs[activeTab]) {
+        syncControls();
+    }
+
+    const mediaSource = new MediaSource();
+    tab.mediaSource = mediaSource;
+    tab.video.src = window.URL.createObjectURL(mediaSource);
+
+    mediaSource.addEventListener("sourceopen", () => {
+        if (mediaSource.sourceBuffers.length > 0) {
+            return;
+        }
 
         try {
-            sourceBuffer = mediaSource.addSourceBuffer(`video/mp4; codecs="${meta}"`);
+            tab.sourceBuffer = mediaSource.addSourceBuffer(`video/mp4; codecs="${meta}"`);
         } catch (e) {
             console.error("failed to add source buffer:", e);
             return;
         }
 
+        const sourceBuffer = tab.sourceBuffer;
         sourceBuffer.mode = "segments";
-        sourceBuffer.addEventListener("updateend", onUpdateEnd);
+        sourceBuffer.addEventListener("updateend", () => onUpdateEnd(tab));
         sourceBuffer.addEventListener("error", (e) => console.error("source buffer error:", e));
 
-        let initAppendDone = function() {
+        const initAppendDone = () => {
             sourceBuffer.removeEventListener("updateend", initAppendDone);
-            Events.Emit("OnUpdateEnd");
-            elVideo.play().catch(e => console.error("failed to play video:", e));
+            Events.Emit("OnUpdateEnd", tab.id);
+            tab.video.play().catch(e => console.error("failed to play video:", e));
         };
         sourceBuffer.addEventListener("updateend", initAppendDone);
-        pushBuffer(init);
-        autoReconnectCnt = 0;
+        pushBuffer(tab, init);
     });
 });
 
-Events.On("OnStreamStop", () => {
-    console.log("OnStreamStop");
-    resetVideo();
-
-    if (isUserStopping) {
-        autoReconnectCnt = 0;
-        isUserStopping = false;
+Events.On("OnStreamStop", (event) => {
+    const tab = findTab(event.data);
+    if (!tab) {
         return;
     }
 
-    if (isReconnecting) {
-        isReconnecting = false;
-        onPlayGo();
+    resetVideo(tab);
+
+    if (tab.isUserStopping) {
+        tab.isUserStopping = false;
+        tab.autoReconnectCnt = 0;
+        return;
+    }
+
+    if (tab.isReconnecting) {
+        tab.isReconnecting = false;
+        playTab(tab);
         return;
     }
 
     if (autoReconnectEnabled) {
-        if (autoReconnectCnt > 0) {
-            autoReconnectTimeout = setTimeout(() => {
-                if (autoReconnectEnabled) onPlayGo();
-                autoReconnectTimeout = null;
-            }, 1000);
-        } else {
-            onPlayGo();
-        }
-        autoReconnectCnt++;
-        return;
+        reconnectTab(tab);
     }
 });
 
-Events.On("OnFrame", function (frame) {
-    pushBuffer(frame.data);
+Events.On("OnFrame", function (event) {
+    const [id, data] = event.data;
+    const tab = findTab(id);
+    if (tab) {
+        pushBuffer(tab, data);
+    }
 });
 
-function pushBuffer(encoded) {
+function pushBuffer(tab, encoded) {
     const decoded = atob(encoded);
     const arr = new Uint8Array(decoded.length);
     for (let i = 0; i < decoded.length; i++) {
         arr[i] = decoded.charCodeAt(i);
     }
-    frameQueue.push(arr.buffer);
-    appendNextFrame();
+    tab.frameQueue.push(arr.buffer);
+    appendNextFrame(tab);
 }
 
-function appendNextFrame() {
-    if (isAppending || frameQueue.length === 0 || !sourceBuffer || sourceBuffer.updating) {
+function appendNextFrame(tab) {
+    if (tab.isAppending || tab.frameQueue.length === 0 || !tab.sourceBuffer || tab.sourceBuffer.updating) {
         return;
     }
 
-    isAppending = true;
-    const frame = frameQueue.shift();
+    tab.isAppending = true;
+    const frame = tab.frameQueue.shift();
 
-    appendFrameData(frame);
+    appendFrameData(tab, frame);
 }
 
-function appendFrameData(frame) {
+function appendFrameData(tab, frame) {
     try {
-        sourceBuffer.appendBuffer(frame);
+        tab.sourceBuffer.appendBuffer(frame);
     } catch (e) {
         console.error("failed to append frame:", e);
-        isAppending = false;
+        tab.isAppending = false;
     }
 }
 
-function onUpdateEnd() {
-    isAppending = false;
-    if (elVideo.paused) {
-        elVideo.play().catch(e => console.warn("failed to resume play:", e));
+function onUpdateEnd(tab) {
+    tab.isAppending = false;
+    if (tab.video.paused) {
+        tab.video.play().catch(e => console.warn("failed to resume play:", e));
     }
-    appendNextFrame();
+    appendNextFrame(tab);
 }
 
 initialize();

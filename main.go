@@ -25,9 +25,9 @@ func init() {
 	// and provide a strongly typed JS/TS API for them.
 	application.RegisterEvent[[]any]("OnSecureInfo")
 	application.RegisterEvent[[]any]("OnInit")
-	application.RegisterEvent[application.Void]("OnUpdateEnd")
-	application.RegisterEvent[[]byte]("OnFrame")
-	application.RegisterEvent[application.Void]("OnStreamStop")
+	application.RegisterEvent[string]("OnUpdateEnd")
+	application.RegisterEvent[[]any]("OnFrame")
+	application.RegisterEvent[string]("OnStreamStop")
 }
 
 // WORKAROUND: a non-nil Icon makes Wails override the macOS Dock icon with this PNG and discard Assets.car.
