@@ -115,6 +115,7 @@ function createTab(url = "") {
     const tab = {
         id: String(nextTabID++),
         url: "",
+        info: null,
         pageName: "",
         view: document.createElement("div"),
         video: document.createElement("video"),
@@ -183,6 +184,10 @@ function findTab(id) {
 }
 
 function tabTitle(tab) {
+    if (tab.info?.title) {
+        return tab.info.title;
+    }
+
     if (!tab.url) {
         return "New Tab";
     }
@@ -212,7 +217,7 @@ function renderTabs() {
         const el = document.createElement("div");
         el.className = index === activeTab ? "tab active" : "tab";
         el.dataset.index = index;
-        el.title = tab.url;
+        el.title = tab.info?.title || tab.url;
 
         const title = document.createElement("span");
         title.textContent = tabTitle(tab);
@@ -324,6 +329,9 @@ function playTab(tab, url) {
     }
 
     localStorage.setItem(storageKeyURL, url);
+    if (url !== tab.url) {
+        tab.info = null;
+    }
     setTabURL(tab, url);
     tab.isPlaying = true;
     tab.isConnecting = true;
@@ -451,6 +459,17 @@ function resetVideo(tab) {
         applySecure(tab);
     }
 }
+
+Events.On("OnInfo", function (event) {
+    const [id, info] = event.data;
+    const tab = findTab(id);
+    if (!tab) {
+        return;
+    }
+
+    tab.info = info;
+    renderTabs();
+});
 
 Events.On("OnSecureInfo", function (event) {
     const [id, secured, trusted, info] = event.data;

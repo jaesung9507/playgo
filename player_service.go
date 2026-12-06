@@ -204,6 +204,8 @@ func (s *PlayerService) PlayStream(id string, url string) (result bool) {
 		return false
 	}
 
+	s.app.Event.Emit("OnInfo", id, ss.client.Info())
+
 	codecData, err := stream.CodecData(ss.ctx, ss.client)
 	if err != nil {
 		if !errors.Is(err, context.Canceled) {

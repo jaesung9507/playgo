@@ -8,12 +8,12 @@ import (
 	"net/url"
 	"regexp"
 
+	"github.com/deepch/vdk/format/flv"
+
 	"github.com/jaesung9507/playgo/secure"
 	"github.com/jaesung9507/playgo/stream"
 	"github.com/jaesung9507/playgo/stream/protocol/http"
 	"github.com/jaesung9507/playgo/stream/vdk"
-
-	"github.com/deepch/vdk/format/flv"
 )
 
 type Client struct {
@@ -119,6 +119,10 @@ func (c *Client) CloseCh() <-chan any {
 	}
 
 	return nil
+}
+
+func (c *Client) Info() stream.Info {
+	return stream.Info{}
 }
 
 func (c *Client) Secure() (bool, bool, map[string]string) {

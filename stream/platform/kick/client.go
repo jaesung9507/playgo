@@ -13,6 +13,7 @@ import (
 )
 
 type Client struct {
+	info      stream.Info
 	url       *url.URL
 	hlsClient *hls.Client
 }
@@ -39,6 +40,7 @@ func (c *Client) Dial() error {
 			return fmt.Errorf("failed to get video info: %w", err)
 		}
 		log.Printf("[KICK] video title: %s", video.Title)
+		c.info.Title = video.Title
 
 		hlsURL, err = url.Parse(video.RecordingURL)
 		if err != nil {
@@ -50,6 +52,7 @@ func (c *Client) Dial() error {
 			return err
 		}
 		log.Printf("[KICK] video title: %s", clip.Title)
+		c.info.Title = clip.Title
 
 		hlsURL, err = url.Parse(clip.ClipURL)
 		if err != nil {
@@ -61,6 +64,7 @@ func (c *Client) Dial() error {
 			return err
 		}
 		log.Printf("[KICK] video title: %s", video.Title)
+		c.info.Title = video.Title
 
 		hlsURL, err = url.Parse(video.PlaybackURL)
 		if err != nil {
@@ -105,6 +109,10 @@ func (c *Client) CloseCh() <-chan any {
 	}
 
 	return nil
+}
+
+func (c *Client) Info() stream.Info {
+	return c.info
 }
 
 func (c *Client) Secure() (bool, bool, map[string]string) {

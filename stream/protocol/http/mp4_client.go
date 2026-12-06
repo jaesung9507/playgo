@@ -11,11 +11,11 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/deepch/vdk/format/mp4"
+
 	"github.com/jaesung9507/playgo/secure"
 	"github.com/jaesung9507/playgo/stream"
 	"github.com/jaesung9507/playgo/stream/vdk"
-
-	"github.com/deepch/vdk/format/mp4"
 )
 
 type NewDemuxerFunc func(io.ReadSeeker) stream.Demuxer
@@ -144,6 +144,10 @@ func (c *MP4Client) PacketQueue() <-chan *stream.Packet {
 
 func (c *MP4Client) CloseCh() <-chan any {
 	return c.signal
+}
+
+func (c *MP4Client) Info() stream.Info {
+	return stream.Info{}
 }
 
 func (c *MP4Client) Secure() (bool, bool, map[string]string) {

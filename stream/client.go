@@ -4,9 +4,14 @@ import (
 	"context"
 )
 
+type Info struct {
+	Title string `json:"title"`
+}
+
 type Client interface {
 	Dial() error
 	Close()
+	Info() Info
 	CodecData() ([]Codec, error)
 	PacketQueue() <-chan *Packet
 	CloseCh() <-chan any
