@@ -81,6 +81,20 @@
     flex-shrink: 0;
 }
 
+.platform-mac .tab-bar {
+    --wails-draggable: drag;
+    padding-left: 6em;
+}
+
+.platform-mac.window-fullscreen .tab-bar {
+    padding-left: 0.5em;
+}
+
+.platform-mac .tab,
+.platform-mac .tab-new {
+    --wails-draggable: no-drag;
+}
+
 .tab-new:hover {
     background-color: #3c4043;
 }

@@ -3,7 +3,17 @@ import LockIcon from '~icons/mdi/lock';
 import LockOffIcon from '~icons/mdi/lock-off';
 
 import {PlayStream, CloseStream, OpenFile, SetAlwaysOnTop, MsgBox, Quit} from '../bindings/github.com/jaesung9507/playgo/playerservice.js';
-import {Events} from '@wailsio/runtime';
+import {Events, System} from '@wailsio/runtime';
+
+if (System.IsMac()) {
+    document.documentElement.classList.add("platform-mac");
+    Events.On("common:WindowFullscreen", () => {
+        document.documentElement.classList.toggle("window-fullscreen", true);
+    });
+    Events.On("common:WindowUnFullscreen", () => {
+        document.documentElement.classList.toggle("window-fullscreen", false);
+    });
+}
 
 let autoReconnectEnabled = false;
 let alwaysOnTop = false;

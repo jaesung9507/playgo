@@ -75,6 +75,9 @@ func main() {
 		Height:           480,
 		BackgroundColour: application.NewRGB(27, 38, 54),
 		URL:              "/",
+		Mac: application.MacWindow{
+			TitleBar: application.MacTitleBarHidden,
+		},
 	})
 
 	// Run the application. This blocks until the application has been exited.
