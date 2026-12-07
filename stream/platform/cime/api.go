@@ -7,9 +7,12 @@ import (
 	"io"
 	"net/http"
 	"regexp"
-
-	"github.com/dop251/goja"
 )
+
+type Video struct {
+	Title string
+	URL   string
+}
 
 type SignCookieReq struct {
 	Type    string `json:"type"`
@@ -17,32 +20,28 @@ type SignCookieReq struct {
 	VideoID string `json:"videoId,omitempty"`
 }
 
-func GetLiveHLSURL(client *http.Client, channelSlug string) (string, error) {
+func GetLiveVideo(client *http.Client, channelSlug string) (*Video, error) {
 	resp, err := client.Get(fmt.Sprintf("https://ci.me/@%s/live", channelSlug))
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	defer resp.Body.Close()
 
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return "", fmt.Errorf("failed to read body: %w", err)
+		return nil, fmt.Errorf("failed to read body: %w", err)
 	}
 
-	m := regexp.MustCompile(`(?s)JSON\.parse\((['"].+?['"])\)`).FindSubmatch(data)
+	m := regexp.MustCompile(`(?s)<script\s+type=["']application/json["']\s*>(.*?)</script>`).FindSubmatch(data)
 	if len(m) < 2 {
-		return "", fmt.Errorf("not found data: content-length=%d", len(data))
-	}
-
-	v, err := goja.New().RunString(string(m[1]))
-	if err != nil {
-		return "", fmt.Errorf("failed to parse raw json: %w", err)
+		return nil, fmt.Errorf("not found video: channelSlug=%s", channelSlug)
 	}
 
 	result := &struct {
 		Args []struct {
 			BodyData struct {
 				Live struct {
+					Title    string `json:"title"`
 					Playback struct {
 						URL string `json:"url"`
 					} `json:"playback"`
@@ -50,43 +49,42 @@ func GetLiveHLSURL(client *http.Client, channelSlug string) (string, error) {
 			} `json:"bodyData"`
 		} `json:"args"`
 	}{}
-	if err = json.Unmarshal([]byte(v.String()), result); err != nil {
-		return "", fmt.Errorf("failed to unmarshal data: %w", err)
+	if err = json.Unmarshal(m[1], result); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal data: %w", err)
 	}
 
 	if len(result.Args) < 1 || len(result.Args[0].BodyData.Live.Playback.URL) <= 0 {
-		return "", fmt.Errorf("not found playback url: %+v", result)
+		return nil, fmt.Errorf("not found playback url: %+v", result)
 	}
 
-	return result.Args[0].BodyData.Live.Playback.URL, nil
+	return &Video{
+		Title: result.Args[0].BodyData.Live.Title,
+		URL:   result.Args[0].BodyData.Live.Playback.URL,
+	}, nil
 }
 
-func GetVODHLSURL(client *http.Client, channelSlug, vodID string) (string, error) {
+func GetVODVideo(client *http.Client, channelSlug, vodID string) (*Video, error) {
 	resp, err := client.Get(fmt.Sprintf("https://ci.me/@%s/vods/%s", channelSlug, vodID))
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	defer resp.Body.Close()
 
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return "", fmt.Errorf("failed to read body: %w", err)
+		return nil, fmt.Errorf("failed to read body: %w", err)
 	}
 
-	m := regexp.MustCompile(`(?s)JSON\.parse\((['"].+?['"])\)`).FindSubmatch(data)
+	m := regexp.MustCompile(`(?s)<script\s+type=["']application/json["']\s*>(.*?)</script>`).FindSubmatch(data)
 	if len(m) < 2 {
-		return "", fmt.Errorf("not found data: content-length=%d", len(data))
-	}
-
-	v, err := goja.New().RunString(string(m[1]))
-	if err != nil {
-		return "", fmt.Errorf("failed to parse raw json: %w", err)
+		return nil, fmt.Errorf("not found video: vod=%s", vodID)
 	}
 
 	result := &struct {
 		Args []struct {
 			BodyData struct {
 				VOD struct {
+					Title    string `json:"title"`
 					Playback struct {
 						URL string `json:"url"`
 					} `json:"playback"`
@@ -94,37 +92,35 @@ func GetVODHLSURL(client *http.Client, channelSlug, vodID string) (string, error
 			} `json:"bodyData"`
 		} `json:"args"`
 	}{}
-	if err = json.Unmarshal([]byte(v.String()), result); err != nil {
-		return "", fmt.Errorf("failed to unmarshal data: %w", err)
+	if err = json.Unmarshal(m[1], result); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal data: %w", err)
 	}
 
 	if len(result.Args) < 1 || len(result.Args[0].BodyData.VOD.Playback.URL) <= 0 {
-		return "", fmt.Errorf("not found playback url: %+v", result)
+		return nil, fmt.Errorf("not found playback url: %+v", result)
 	}
 
-	return result.Args[0].BodyData.VOD.Playback.URL, nil
+	return &Video{
+		Title: result.Args[0].BodyData.VOD.Title,
+		URL:   result.Args[0].BodyData.VOD.Playback.URL,
+	}, nil
 }
 
-func GetClipMP4URL(client *http.Client, clipID string) (string, error) {
+func GetClipVideo(client *http.Client, clipID string) (*Video, error) {
 	resp, err := client.Get(fmt.Sprintf("https://ci.me/clips/%s", clipID))
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	defer resp.Body.Close()
 
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return "", fmt.Errorf("failed to read body: %w", err)
+		return nil, fmt.Errorf("failed to read body: %w", err)
 	}
 
-	m := regexp.MustCompile(`(?s)JSON\.parse\((['"].+?['"])\)`).FindSubmatch(data)
+	m := regexp.MustCompile(`(?s)<script\s+type=["']application/json["']\s*>(.*?)</script>`).FindSubmatch(data)
 	if len(m) < 2 {
-		return "", fmt.Errorf("not found data: content-length=%d", len(data))
-	}
-
-	v, err := goja.New().RunString(string(m[1]))
-	if err != nil {
-		return "", fmt.Errorf("failed to parse raw json: %w", err)
+		return nil, fmt.Errorf("not found video: clip=%s", clipID)
 	}
 
 	result := &struct {
@@ -132,6 +128,7 @@ func GetClipMP4URL(client *http.Client, clipID string) (string, error) {
 			BodyData struct {
 				Clips []struct {
 					ID       string `json:"id"`
+					Title    string `json:"title"`
 					Playback struct {
 						URL string `json:"url"`
 					} `json:"playback"`
@@ -139,19 +136,22 @@ func GetClipMP4URL(client *http.Client, clipID string) (string, error) {
 			} `json:"bodyData"`
 		} `json:"args"`
 	}{}
-	if err = json.Unmarshal([]byte(v.String()), result); err != nil {
-		return "", fmt.Errorf("failed to unmarshal data: %w", err)
+	if err = json.Unmarshal(m[1], result); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal data: %w", err)
 	}
 
 	for _, args := range result.Args {
 		for _, clip := range args.BodyData.Clips {
 			if clip.ID == clipID {
-				return clip.Playback.URL, nil
+				return &Video{
+					Title: clip.Title,
+					URL:   clip.Playback.URL,
+				}, nil
 			}
 		}
 	}
 
-	return "", fmt.Errorf("not found playback url: %+v", result)
+	return nil, fmt.Errorf("not found playback url: %+v", result)
 }
 
 func SignCookie(client *http.Client, payload SignCookieReq) error {

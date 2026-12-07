@@ -31,27 +31,29 @@ func New(parsedURL *url.URL) *Client {
 func (c *Client) Dial() error {
 	httpClient := c.tls.HTTPClient()
 	httpClient.Jar, _ = cookiejar.New(nil)
-	log.Printf("[CEMI] dial: %s", c.url.String())
+	log.Printf("[CIME] dial: %s", c.url.String())
 	var hlsURL, mp4URL *url.URL
 	if channelPath, ok := strings.CutPrefix(c.url.Path, "/@"); ok {
 		if channelSlug, tailPath, ok := strings.Cut(channelPath, "/"); ok {
 			if tailPath == "live" {
-				rawURL, err := GetLiveHLSURL(httpClient, channelSlug)
+				video, err := GetLiveVideo(httpClient, channelSlug)
 				if err != nil {
 					return err
 				}
+				log.Printf("[CIME] video title: %s", video.Title)
 
-				hlsURL, err = url.Parse(rawURL)
+				hlsURL, err = url.Parse(video.URL)
 				if err != nil {
 					return err
 				}
 			} else if vodID, ok := strings.CutPrefix(tailPath, "vods/"); ok {
-				rawURL, err := GetVODHLSURL(httpClient, channelSlug, vodID)
+				video, err := GetVODVideo(httpClient, channelSlug, vodID)
 				if err != nil {
 					return err
 				}
+				log.Printf("[CIME] video title: %s", video.Title)
 
-				hlsURL, err = url.Parse(rawURL)
+				hlsURL, err = url.Parse(video.URL)
 				if err != nil {
 					return err
 				}
@@ -65,12 +67,13 @@ func (c *Client) Dial() error {
 			}
 		}
 	} else if clipID, ok := strings.CutPrefix(c.url.Path, "/clips/"); ok {
-		rawURL, err := GetClipMP4URL(httpClient, clipID)
+		video, err := GetClipVideo(httpClient, clipID)
 		if err != nil {
 			return err
 		}
+		log.Printf("[CIME] video title: %s", video.Title)
 
-		mp4URL, err = url.Parse(rawURL)
+		mp4URL, err = url.Parse(video.URL)
 		if err != nil {
 			return err
 		}
@@ -97,7 +100,7 @@ func (c *Client) Dial() error {
 }
 
 func (c *Client) Close() {
-	log.Print("[CEMI] close")
+	log.Print("[CIME] close")
 	if c.hlsClient != nil {
 		c.hlsClient.Close()
 	}
