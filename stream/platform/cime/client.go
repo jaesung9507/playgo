@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http/cookiejar"
 	"net/url"
+	"path"
 	"strings"
 
 	"github.com/jaesung9507/playgo/secure"
@@ -15,10 +16,10 @@ import (
 )
 
 type Client struct {
-	url        *url.URL
-	hlsClient  *hls.Client
-	httpClient *http.MP4Client
-	tls        secure.TLS
+	url       *url.URL
+	hlsClient *hls.Client
+	mp4Client *http.MP4Client
+	tls       secure.TLS
 }
 
 func New(parsedURL *url.URL) *Client {
@@ -28,82 +29,67 @@ func New(parsedURL *url.URL) *Client {
 	}
 }
 
-func (c *Client) Dial() error {
+func (c *Client) Dial() (err error) {
 	httpClient := c.tls.HTTPClient()
 	httpClient.Jar, _ = cookiejar.New(nil)
-	log.Printf("[CEMI] dial: %s", c.url.String())
-	var hlsURL, mp4URL *url.URL
+	log.Printf("[CIME] dial: %s", c.url.String())
+	var video *Video
 	if channelPath, ok := strings.CutPrefix(c.url.Path, "/@"); ok {
 		if channelSlug, tailPath, ok := strings.Cut(channelPath, "/"); ok {
 			if tailPath == "live" {
-				rawURL, err := GetLiveHLSURL(httpClient, channelSlug)
-				if err != nil {
-					return err
-				}
-
-				hlsURL, err = url.Parse(rawURL)
-				if err != nil {
-					return err
-				}
+				video, err = GetLiveVideo(httpClient, channelSlug)
 			} else if vodID, ok := strings.CutPrefix(tailPath, "vods/"); ok {
-				rawURL, err := GetVODHLSURL(httpClient, channelSlug, vodID)
-				if err != nil {
-					return err
-				}
-
-				hlsURL, err = url.Parse(rawURL)
-				if err != nil {
-					return err
-				}
-
-				if err = SignCookie(httpClient, SignCookieReq{
-					Type:    "VIDEO",
-					VideoID: vodID,
-				}); err != nil {
-					return fmt.Errorf("failed to sign cookie: %w", err)
-				}
+				video, err = GetVODVideo(httpClient, channelSlug, vodID)
 			}
 		}
 	} else if clipID, ok := strings.CutPrefix(c.url.Path, "/clips/"); ok {
-		rawURL, err := GetClipMP4URL(httpClient, clipID)
-		if err != nil {
+		video, err = GetClipVideo(httpClient, clipID)
+	}
+	if err != nil {
+		return err
+	}
+
+	var mediaURL *url.URL
+	if video != nil {
+		log.Printf("[CIME] video title: %s", video.Title)
+
+		if video.State != "ACTIVE" {
+			return fmt.Errorf("state: %s", video.State)
+		}
+
+		if mediaURL, err = url.Parse(video.Playback.URL); err != nil {
 			return err
 		}
 
-		mp4URL, err = url.Parse(rawURL)
-		if err != nil {
-			return err
-		}
-
-		if err = SignCookie(httpClient, SignCookieReq{
-			Type:   "CLIP",
-			ClipID: clipID,
-		}); err != nil {
+		if err = video.SignCookie(httpClient); err != nil {
 			return fmt.Errorf("failed to sign cookie: %w", err)
 		}
 	}
 
-	if hlsURL != nil {
-		c.hlsClient = hls.New(hlsURL)
-		c.hlsClient.SetHTTPClient(httpClient)
-		return c.hlsClient.Dial()
-	} else if mp4URL != nil {
-		c.httpClient = http.NewMP4Client(mp4URL)
-		c.httpClient.SetHTTPClient(httpClient)
-		return c.httpClient.Dial()
+	if mediaURL != nil {
+		switch strings.ToLower(path.Ext(mediaURL.Path)) {
+		case ".m3u8":
+			c.hlsClient = hls.New(mediaURL)
+			c.hlsClient.SetHTTPClient(httpClient)
+			return c.hlsClient.Dial()
+		case ".mp4":
+			c.mp4Client = http.NewMP4Client(mediaURL)
+			c.mp4Client.SetHTTPClient(httpClient)
+			return c.mp4Client.Dial()
+		}
 	}
 
 	return errors.New("not supported url")
 }
 
 func (c *Client) Close() {
-	log.Print("[CEMI] close")
+	log.Print("[CIME] close")
 	if c.hlsClient != nil {
 		c.hlsClient.Close()
 	}
 
-	if c.httpClient != nil {
-		c.httpClient.Close()
+	if c.mp4Client != nil {
+		c.mp4Client.Close()
 	}
 }
 
@@ -112,8 +98,8 @@ func (c *Client) CodecData() ([]stream.Codec, error) {
 		return c.hlsClient.CodecData()
 	}
 
-	if c.httpClient != nil {
-		return c.httpClient.CodecData()
+	if c.mp4Client != nil {
+		return c.mp4Client.CodecData()
 	}
 
 	return nil, errors.New("not supported")
@@ -124,8 +110,8 @@ func (c *Client) PacketQueue() <-chan *stream.Packet {
 		return c.hlsClient.PacketQueue()
 	}
 
-	if c.httpClient != nil {
-		return c.httpClient.PacketQueue()
+	if c.mp4Client != nil {
+		return c.mp4Client.PacketQueue()
 	}
 
 	return nil
@@ -136,8 +122,8 @@ func (c *Client) CloseCh() <-chan any {
 		return c.hlsClient.CloseCh()
 	}
 
-	if c.httpClient != nil {
-		return c.httpClient.CloseCh()
+	if c.mp4Client != nil {
+		return c.mp4Client.CloseCh()
 	}
 
 	return nil
