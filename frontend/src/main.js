@@ -1,6 +1,8 @@
+import SettingsIcon from '~icons/mdi/cog';
 import EarthIcon from '~icons/mdi/earth';
 import LockIcon from '~icons/mdi/lock';
 import LockOffIcon from '~icons/mdi/lock-off';
+import TabIcon from './assets/tabicon.svg?raw';
 
 import {PlayStream, CloseStream, OpenFile, SetAlwaysOnTop, MsgBox, Quit} from '../bindings/github.com/jaesung9507/playgo/playerservice.js';
 import {Events, System} from '@wailsio/runtime';
@@ -208,6 +210,36 @@ function tabTitle(tab) {
     }
 }
 
+function createIcon(svg) {
+    const el = document.createElement("span");
+    el.className = "tab-icon";
+    el.innerHTML = svg;
+    return el;
+}
+
+function createTabIcon(tab) {
+    if (!tab.url) {
+        return createIcon(TabIcon);
+    }
+
+    if (tab.url.startsWith(pagePrefix)) {
+        return createIcon(tab.url === `${pagePrefix}settings` ? SettingsIcon : TabIcon);
+    }
+
+    let url;
+    try {
+        url = new URL(tab.url);
+    } catch {
+        return createIcon(EarthIcon);
+    }
+
+    const img = new Image();
+    img.className = "tab-icon";
+    img.onerror = () => img.replaceWith(createIcon(EarthIcon));
+    img.src = `${url.origin}/favicon.ico`;
+    return img;
+}
+
 function renderTabs() {
     tabStrip.replaceChildren();
 
@@ -218,6 +250,7 @@ function renderTabs() {
         el.className = index === activeTab ? "tab active" : "tab";
         el.dataset.index = index;
         el.title = tab.info?.title || tab.url;
+        el.append(createTabIcon(tab));
 
         const title = document.createElement("span");
         title.textContent = tabTitle(tab);
