@@ -16,6 +16,7 @@ import (
 )
 
 type Client struct {
+	info      stream.Info
 	url       *url.URL
 	hlsClient *hls.Client
 	mp4Client *http.MP4Client
@@ -52,6 +53,7 @@ func (c *Client) Dial() (err error) {
 	var mediaURL *url.URL
 	if video != nil {
 		log.Printf("[CIME] video title: %s", video.Title)
+		c.info.Title = video.Title
 
 		if video.State != "ACTIVE" {
 			return fmt.Errorf("state: %s", video.State)
@@ -130,7 +132,7 @@ func (c *Client) CloseCh() <-chan any {
 }
 
 func (c *Client) Info() stream.Info {
-	return stream.Info{}
+	return c.info
 }
 
 func (c *Client) Secure() (bool, bool, map[string]string) {
