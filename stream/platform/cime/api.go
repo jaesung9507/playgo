@@ -5,13 +5,20 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
+	"net/url"
 	"regexp"
 )
 
 type Video struct {
-	Title string
-	URL   string
+	Type     string `json:"-"`
+	ID       string `json:"id"`
+	Title    string `json:"title"`
+	State    string `json:"state"`
+	Playback struct {
+		URL string `json:"url"`
+	} `json:"playback"`
 }
 
 type SignCookieReq struct {
@@ -20,8 +27,32 @@ type SignCookieReq struct {
 	VideoID string `json:"videoId,omitempty"`
 }
 
+func (v *Video) SignCookie(client *http.Client) error {
+	switch v.Type {
+	case "VIDEO":
+		return SignCookie(client, SignCookieReq{
+			Type:    v.Type,
+			VideoID: v.ID,
+		})
+	case "CLIP":
+		return SignCookie(client, SignCookieReq{
+			Type:   v.Type,
+			ClipID: v.ID,
+		})
+	}
+
+	return nil
+}
+
 func GetLiveVideo(client *http.Client, channelSlug string) (*Video, error) {
-	resp, err := client.Get(fmt.Sprintf("https://ci.me/@%s/live", channelSlug))
+	htmlURL := url.URL{
+		Scheme: "https",
+		Host:   "ci.me",
+		Path:   fmt.Sprintf("@%s/live", channelSlug),
+	}
+
+	log.Printf("[CIME] request html: %s", htmlURL.String())
+	resp, err := client.Get(htmlURL.String())
 	if err != nil {
 		return nil, err
 	}
@@ -40,12 +71,7 @@ func GetLiveVideo(client *http.Client, channelSlug string) (*Video, error) {
 	result := &struct {
 		Args []struct {
 			BodyData struct {
-				Live struct {
-					Title    string `json:"title"`
-					Playback struct {
-						URL string `json:"url"`
-					} `json:"playback"`
-				} `json:"live"`
+				Live Video `json:"live"`
 			} `json:"bodyData"`
 		} `json:"args"`
 	}{}
@@ -57,14 +83,21 @@ func GetLiveVideo(client *http.Client, channelSlug string) (*Video, error) {
 		return nil, fmt.Errorf("not found playback url: %+v", result)
 	}
 
-	return &Video{
-		Title: result.Args[0].BodyData.Live.Title,
-		URL:   result.Args[0].BodyData.Live.Playback.URL,
-	}, nil
+	video := &result.Args[0].BodyData.Live
+	video.Type = "LIVE"
+
+	return video, nil
 }
 
 func GetVODVideo(client *http.Client, channelSlug, vodID string) (*Video, error) {
-	resp, err := client.Get(fmt.Sprintf("https://ci.me/@%s/vods/%s", channelSlug, vodID))
+	htmlURL := url.URL{
+		Scheme: "https",
+		Host:   "ci.me",
+		Path:   fmt.Sprintf("@%s/vods/%s", channelSlug, vodID),
+	}
+
+	log.Printf("[CIME] request html: %s", htmlURL.String())
+	resp, err := client.Get(htmlURL.String())
 	if err != nil {
 		return nil, err
 	}
@@ -83,12 +116,7 @@ func GetVODVideo(client *http.Client, channelSlug, vodID string) (*Video, error)
 	result := &struct {
 		Args []struct {
 			BodyData struct {
-				VOD struct {
-					Title    string `json:"title"`
-					Playback struct {
-						URL string `json:"url"`
-					} `json:"playback"`
-				} `json:"vod"`
+				VOD Video `json:"vod"`
 			} `json:"bodyData"`
 		} `json:"args"`
 	}{}
@@ -100,14 +128,21 @@ func GetVODVideo(client *http.Client, channelSlug, vodID string) (*Video, error)
 		return nil, fmt.Errorf("not found playback url: %+v", result)
 	}
 
-	return &Video{
-		Title: result.Args[0].BodyData.VOD.Title,
-		URL:   result.Args[0].BodyData.VOD.Playback.URL,
-	}, nil
+	video := &result.Args[0].BodyData.VOD
+	video.Type = "VIDEO"
+
+	return video, nil
 }
 
 func GetClipVideo(client *http.Client, clipID string) (*Video, error) {
-	resp, err := client.Get(fmt.Sprintf("https://ci.me/clips/%s", clipID))
+	htmlURL := url.URL{
+		Scheme: "https",
+		Host:   "ci.me",
+		Path:   fmt.Sprintf("clips/%s", clipID),
+	}
+
+	log.Printf("[CIME] request html: %s", htmlURL.String())
+	resp, err := client.Get(htmlURL.String())
 	if err != nil {
 		return nil, err
 	}
@@ -126,13 +161,7 @@ func GetClipVideo(client *http.Client, clipID string) (*Video, error) {
 	result := &struct {
 		Args []struct {
 			BodyData struct {
-				Clips []struct {
-					ID       string `json:"id"`
-					Title    string `json:"title"`
-					Playback struct {
-						URL string `json:"url"`
-					} `json:"playback"`
-				} `json:"clips"`
+				Clips []Video `json:"clips"`
 			} `json:"bodyData"`
 		} `json:"args"`
 	}{}
@@ -143,10 +172,8 @@ func GetClipVideo(client *http.Client, clipID string) (*Video, error) {
 	for _, args := range result.Args {
 		for _, clip := range args.BodyData.Clips {
 			if clip.ID == clipID {
-				return &Video{
-					Title: clip.Title,
-					URL:   clip.Playback.URL,
-				}, nil
+				clip.Type = "CLIP"
+				return &clip, nil
 			}
 		}
 	}
@@ -160,7 +187,14 @@ func SignCookie(client *http.Client, payload SignCookieReq) error {
 		return fmt.Errorf("failed to marshal body: %w", err)
 	}
 
-	req, err := http.NewRequest(http.MethodPost, "https://ci.me/api/app/streams/sign-cookie", bytes.NewReader(body))
+	apiURL := url.URL{
+		Scheme: "https",
+		Host:   "ci.me",
+		Path:   "/api/app/streams/sign-cookie",
+	}
+
+	log.Printf("[CIME] request api: %s", apiURL.String())
+	req, err := http.NewRequest(http.MethodPost, apiURL.String(), bytes.NewReader(body))
 	if err != nil {
 		return fmt.Errorf("failed to new request: %w", err)
 	}
