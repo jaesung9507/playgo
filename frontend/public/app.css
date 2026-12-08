@@ -313,6 +313,13 @@
     font-weight: 600;
 }
 
+.page-message {
+    margin: 0;
+    color: #9aa0a6;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
 .setting-row {
     display: flex;
     align-items: center;

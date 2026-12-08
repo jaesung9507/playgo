@@ -183,7 +183,7 @@ func (s *PlayerService) PlayStream(id string, url string) (result bool) {
 
 	client, err := route.NewClient(url)
 	if err != nil {
-		s.MsgBox(err.Error())
+		s.app.Event.Emit("OnError", id, err.Error())
 		return false
 	}
 
@@ -199,7 +199,7 @@ func (s *PlayerService) PlayStream(id string, url string) (result bool) {
 
 	if err = stream.Dial(ss.ctx, ss.client); err != nil {
 		if !errors.Is(err, context.Canceled) {
-			s.MsgBox(err.Error())
+			s.app.Event.Emit("OnError", id, err.Error())
 		}
 		return false
 	}
@@ -209,20 +209,20 @@ func (s *PlayerService) PlayStream(id string, url string) (result bool) {
 	codecData, err := stream.CodecData(ss.ctx, ss.client)
 	if err != nil {
 		if !errors.Is(err, context.Canceled) {
-			s.MsgBox(err.Error())
+			s.app.Event.Emit("OnError", id, err.Error())
 		}
 		return false
 	}
 
 	if len(codecData) <= 0 {
-		s.MsgBox("not found codec info")
+		s.app.Event.Emit("OnError", id, "not found codec info")
 		return false
 	}
 
 	ss.muxer = fmp4.NewMuxer()
 	meta, init, err := ss.muxer.WriteHeader(codecData)
 	if err != nil {
-		s.MsgBox(err.Error())
+		s.app.Event.Emit("OnError", id, err.Error())
 		return false
 	}
 

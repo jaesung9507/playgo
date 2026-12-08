@@ -4,7 +4,7 @@ import LockIcon from '~icons/mdi/lock';
 import LockOffIcon from '~icons/mdi/lock-off';
 import TabIcon from './assets/tabicon.svg?raw';
 
-import {PlayStream, CloseStream, OpenFile, SetAlwaysOnTop, MsgBox, Quit} from '../bindings/github.com/jaesung9507/playgo/playerservice.js';
+import {PlayStream, CloseStream, OpenFile, SetAlwaysOnTop, Quit} from '../bindings/github.com/jaesung9507/playgo/playerservice.js';
 import {Events, System} from '@wailsio/runtime';
 
 if (System.IsMac()) {
@@ -152,7 +152,7 @@ function createTab(url = "") {
         }
 
         console.error(`video error: code=${error.code}, message=${error.message}`);
-        MsgBox(error.message);
+        showError(tab, error.message);
         stopTab(tab);
     });
 
@@ -161,6 +161,13 @@ function createTab(url = "") {
     setTabURL(tab, url);
 
     return tab;
+}
+
+function showError(tab, message) {
+    tab.pageName = "error";
+    tab.pageView = createPageView("error");
+    tab.pageView.querySelector(".page-message").textContent = message;
+    tab.view.replaceChildren(tab.pageView);
 }
 
 function setTabURL(tab, url) {
@@ -174,6 +181,11 @@ function setTabURL(tab, url) {
     }
 
     const name = url.slice(pagePrefix.length);
+    if (!panels[name] || name === "error") {
+        showError(tab, `Unknown page: ${url}`);
+        return;
+    }
+
     if (tab.pageName !== name) {
         tab.pageView = createPageView(name);
         tab.pageName = name;
@@ -223,7 +235,7 @@ function createTabIcon(tab) {
     }
 
     if (tab.url.startsWith(pagePrefix)) {
-        return createIcon(tab.url === `${pagePrefix}settings` ? SettingsIcon : TabIcon);
+        return createIcon(tab.url === `${pagePrefix}settings` ? SettingsIcon : EarthIcon);
     }
 
     let url;
@@ -268,11 +280,10 @@ function renderTabs() {
 
 function syncControls() {
     const tab = tabs[activeTab];
-    const onPage = tab.url.startsWith(pagePrefix);
+    const onPage = tab.url.startsWith(pagePrefix) && tab.pageName !== "error";
 
     btnPlayGo.innerText = !tab.isPlaying ? "PlayGo" : tab.isConnecting ? "Cancel" : "Stop";
-    btnPlayGo.disabled = onPage;
-    inputURL.disabled = onPage || tab.isPlaying;
+    inputURL.disabled = tab.isPlaying;
     btnReconnect.disabled = onPage || !tab.isPlaying || tab.isConnecting;
     menuOpenFile.classList.toggle("disabled", tab.isPlaying);
 }
@@ -402,7 +413,12 @@ function onPlayGo() {
     }
 
     if (url.startsWith(pagePrefix)) {
-        openPage(url.slice(pagePrefix.length));
+        tab.info = null;
+        tab.secure = null;
+        setTabURL(tab, url);
+        renderTabs();
+        syncControls();
+        applySecure(tab);
         return;
     }
 
@@ -504,6 +520,14 @@ Events.On("OnInfo", function (event) {
     renderTabs();
 });
 
+Events.On("OnError", function (event) {
+    const [id, message] = event.data;
+    const tab = findTab(id);
+    if (tab) {
+        showError(tab, message);
+    }
+});
+
 Events.On("OnSecureInfo", function (event) {
     const [id, secured, trusted, info] = event.data;
     const tab = findTab(id);
@@ -518,6 +542,11 @@ Events.On("OnSecureInfo", function (event) {
 });
 
 function applySecure(tab) {
+    if (tab.url.startsWith(pagePrefix)) {
+        setURLIcon(TabIcon);
+        return;
+    }
+
     const secure = tab.secure;
     if (!secure) {
         setURLIcon(EarthIcon);
