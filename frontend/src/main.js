@@ -103,6 +103,7 @@ function createPageView(name) {
         const key = event.target.dataset.setting;
         if (key) {
             settings[key].set(event.target.checked);
+            syncSettings();
         }
     });
 
@@ -111,6 +112,14 @@ function createPageView(name) {
     }
 
     return view;
+}
+
+function syncSettings() {
+    for (const tab of tabs) {
+        for (const input of tab.pageView?.querySelectorAll("[data-setting]") || []) {
+            input.checked = settings[input.dataset.setting].get();
+        }
+    }
 }
 
 function createTab(url = "") {
