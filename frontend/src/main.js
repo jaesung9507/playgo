@@ -325,6 +325,7 @@ function activateTab(index) {
 function closeTab(index) {
     const tab = tabs[index];
     CloseStream(tab.id);
+    resetVideo(tab);
     tab.view.remove();
 
     tabs.splice(index, 1);
