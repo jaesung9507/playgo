@@ -26,13 +26,32 @@
     align-items: center;
     gap: 0.5em;
     max-width: 14em;
-    padding: 0.35em 0.5em 0.35em 0.75em;
     border-radius: 0.5em 0.5em 0 0;
     background-color: #2a2b2e;
     color: #9aa0a6;
     font-size: 0.8rem;
     cursor: pointer;
+    padding-right: 0.5em;
     flex-shrink: 0;
+}
+
+.tab-main {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    min-width: 0;
+    padding: 0.35em 0.5em 0.35em 0.75em;
+    border: none;
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.tab-main:focus-visible {
+    outline: 2px solid #8ab4f8;
+    outline-offset: -2px;
+    border-radius: 0.5em 0.5em 0 0;
 }
 
 .tab:hover {
@@ -44,7 +63,7 @@
     color: #e8eaed;
 }
 
-.tab > span {
+.tab-main > span {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;

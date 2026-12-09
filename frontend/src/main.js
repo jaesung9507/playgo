@@ -273,17 +273,24 @@ function renderTabs() {
         const el = document.createElement("div");
         el.className = index === activeTab ? "tab active" : "tab";
         el.dataset.index = index;
-        el.title = tab.info?.title || tab.url;
-        el.append(createTabIcon(tab));
+
+        const select = document.createElement("button");
+        select.className = "tab-main";
+        select.title = tab.info?.title || tab.url;
+        select.setAttribute("role", "tab");
+        select.setAttribute("aria-selected", index === activeTab);
+        select.append(createTabIcon(tab));
 
         const title = document.createElement("span");
         title.textContent = tabTitle(tab);
-        el.append(title);
+        select.append(title);
+        el.append(select);
 
         const close = document.createElement("button");
         close.className = "tab-close";
         close.dataset.close = index;
         close.textContent = "×";
+        close.setAttribute("aria-label", "Close tab");
         el.append(close);
 
         tabStrip.append(el);
@@ -301,9 +308,13 @@ function syncControls() {
 }
 
 function activateTab(index) {
+    const hadFocus = tabStrip.contains(document.activeElement);
     activeTab = index;
     inputURL.value = tabs[index].url;
     renderTabs();
+    if (hadFocus) {
+        tabStrip.querySelector(".tab.active .tab-main").focus();
+    }
     syncControls();
     applySecure(tabs[index]);
 }
