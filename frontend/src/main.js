@@ -76,7 +76,8 @@ function setURLIcon(svg, title = "", color = "") {
 
 function initialize() {
     tabs = [createTab()];
-    inputURL.value = localStorage.getItem(storageKeyURL) || "";
+    tabs[0].draft = localStorage.getItem(storageKeyURL) || "";
+    inputURL.value = tabs[0].draft;
 
     autoReconnectEnabled = localStorage.getItem(storageKeyAutoReconnect) === "true";
 
@@ -126,6 +127,7 @@ function createTab(url = "") {
     const tab = {
         id: String(nextTabID++),
         url: "",
+        draft: url,
         info: null,
         pageName: "",
         view: document.createElement("div"),
@@ -309,8 +311,9 @@ function syncControls() {
 
 function activateTab(index) {
     const hadFocus = tabStrip.contains(document.activeElement);
+    tabs[activeTab].draft = inputURL.value;
     activeTab = index;
-    inputURL.value = tabs[index].url;
+    inputURL.value = tabs[index].draft || tabs[index].url;
     renderTabs();
     if (hadFocus) {
         tabStrip.querySelector(".tab.active .tab-main").focus();
@@ -332,7 +335,7 @@ function closeTab(index) {
 
     if (index === activeTab) {
         activeTab = Math.min(activeTab, tabs.length - 1);
-        inputURL.value = tabs[activeTab].url;
+        inputURL.value = tabs[activeTab].draft || tabs[activeTab].url;
         applySecure(tabs[activeTab]);
     } else if (index < activeTab) {
         activeTab--;
@@ -343,6 +346,7 @@ function closeTab(index) {
 }
 
 function newTab() {
+    tabs[activeTab].draft = inputURL.value;
     tabs.push(createTab());
     activeTab = tabs.length - 1;
     inputURL.value = "";
@@ -360,6 +364,7 @@ function openPage(name) {
         return;
     }
 
+    tabs[activeTab].draft = inputURL.value;
     tabs.push(createTab(url));
     activeTab = tabs.length - 1;
     inputURL.value = url;
