@@ -149,7 +149,9 @@ func (s *PlayerService) CloseStream(id string) {
 	if ss := s.sessions.Pop(id); ss != nil {
 		ss.cancel()
 		ss.wg.Wait()
-		ss.client.Close()
+		if ss.client != nil {
+			ss.client.Close()
+		}
 	}
 }
 
@@ -179,23 +181,26 @@ func (s *PlayerService) streamLoop(id string, ss *PlayerSession) {
 }
 
 func (s *PlayerService) PlayStream(id string, url string) (result bool) {
-	s.CloseStream(id)
-
-	client, err := route.NewClient(url)
-	if err != nil {
-		s.app.Event.Emit("OnError", id, err.Error())
-		return false
-	}
+	ss := &PlayerSession{}
+	ss.ctx, ss.cancel = context.WithCancel(s.ctx)
+	ss.wg.Add(1)
+	s.sessions.Push(id, ss)
 
 	defer func() {
+		ss.wg.Done()
 		if !result {
 			s.CloseStream(id)
 		}
 	}()
 
-	ss := &PlayerSession{client: client}
-	ss.ctx, ss.cancel = context.WithCancel(s.ctx)
-	s.sessions.Push(id, ss)
+	client, err := route.NewClient(ss.ctx, url)
+	if err != nil {
+		if !errors.Is(err, context.Canceled) {
+			s.app.Event.Emit("OnError", id, err.Error())
+		}
+		return false
+	}
+	ss.client = client
 
 	if err = stream.Dial(ss.ctx, ss.client); err != nil {
 		if !errors.Is(err, context.Canceled) {

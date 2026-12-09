@@ -1,6 +1,7 @@
 package route
 
 import (
+	"context"
 	"fmt"
 	"net/url"
 
@@ -10,7 +11,7 @@ import (
 	"github.com/jaesung9507/playgo/stream/protocol/srt"
 )
 
-func NewClient(streamURL string) (stream.Client, error) {
+func NewClient(ctx context.Context, streamURL string) (stream.Client, error) {
 	parsedURL, err := url.Parse(streamURL)
 	if err != nil {
 		return nil, err
@@ -24,7 +25,7 @@ func NewClient(streamURL string) (stream.Client, error) {
 	case "rtmp", "rtmps":
 		return rtmp.New(parsedURL), nil
 	case "http", "https":
-		return NewHTTPClient(parsedURL)
+		return NewHTTPClient(ctx, parsedURL)
 	case "srt":
 		return srt.New(parsedURL), nil
 	default:

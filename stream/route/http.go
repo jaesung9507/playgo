@@ -1,6 +1,8 @@
 package route
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -50,7 +52,7 @@ func getHTTPDemuxer(ext string) stream.GetNetworkDemuxerFunc {
 	}
 }
 
-func NewHTTPClient(parsedURL *url.URL) (stream.Client, error) {
+func NewHTTPClient(ctx context.Context, parsedURL *url.URL) (stream.Client, error) {
 	eTLDPlus1, err := publicsuffix.EffectiveTLDPlusOne(parsedURL.Hostname())
 	if err != nil {
 		log.Printf("[ROUTE] failed to get registrable domain (%s): %v", parsedURL.Host, err)
@@ -96,7 +98,13 @@ func NewHTTPClient(parsedURL *url.URL) (stream.Client, error) {
 		default:
 			if fn := getHTTPDemuxer(ext); fn != nil {
 				return http.New(parsedURL, fn), nil
-			} else if CheckWHEP(parsedURL.String()) {
+			}
+
+			isWHEP, err := CheckWHEP(ctx, parsedURL.String())
+			if errors.Is(err, context.Canceled) {
+				return nil, err
+			}
+			if isWHEP {
 				return whep.New(parsedURL), nil
 			}
 

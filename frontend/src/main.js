@@ -409,6 +409,9 @@ function playTab(tab, url) {
         return;
     }
 
+    CloseStream(tab.id);
+    tab.id = String(nextTabID++);
+
     localStorage.setItem(storageKeyURL, url);
     if (url !== tab.url) {
         tab.info = null;
@@ -422,6 +425,7 @@ function playTab(tab, url) {
 
     PlayStream(tab.id, url).then(ok => {
         if (!ok) {
+            tab.isUserStopping = false;
             tab.isPlaying = false;
             tab.isConnecting = false;
             syncControls();
