@@ -4,6 +4,129 @@
     height: 100vh;
 }
 
+.tab-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.25em;
+    padding: 0.4em 0.5em 0;
+    background-color: #1b1c1e;
+    flex-shrink: 0;
+}
+
+.tab-strip {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.tab {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    max-width: 14em;
+    border-radius: 0.5em 0.5em 0 0;
+    background-color: #2a2b2e;
+    color: #9aa0a6;
+    font-size: 0.8rem;
+    cursor: pointer;
+    padding-right: 0.5em;
+    flex-shrink: 0;
+}
+
+.tab-main {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    min-width: 0;
+    padding: 0.35em 0.5em 0.35em 0.75em;
+    border: none;
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.tab-main:focus-visible {
+    outline: 2px solid #8ab4f8;
+    outline-offset: -2px;
+    border-radius: 0.5em 0.5em 0 0;
+}
+
+.tab:hover {
+    background-color: #323337;
+}
+
+.tab.active {
+    background-color: #202124;
+    color: #e8eaed;
+}
+
+.tab-main > span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.tab-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
+}
+
+.tab-close {
+    border: none;
+    border-radius: 50%;
+    width: 1.1em;
+    height: 1.1em;
+    padding: 0;
+    line-height: 1;
+    background-color: transparent;
+    color: inherit;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.tab-close:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+.tab-new {
+    border: none;
+    border-radius: 50%;
+    width: 1.6em;
+    height: 1.6em;
+    margin-bottom: 0.1em;
+    padding: 0;
+    background-color: transparent;
+    color: #9aa0a6;
+    cursor: pointer;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+}
+
+.platform-mac .tab-bar {
+    --wails-draggable: drag;
+    padding-left: 6em;
+}
+
+.platform-mac.window-fullscreen .tab-bar {
+    padding-left: 0.5em;
+}
+
+.platform-mac .tab,
+.platform-mac .tab-new {
+    --wails-draggable: no-drag;
+}
+
+.tab-new:hover {
+    background-color: #3c4043;
+}
+
 .top-bar {
     display: flex;
     gap: 0.75em;
@@ -19,13 +142,27 @@
     overflow: hidden;
 }
 
-#elVideo {
+#elVideos {
+    position: absolute;
+    inset: 0;
+}
+
+.tab-view {
+    position: absolute;
+    inset: 0;
+}
+
+.tab-view[hidden] {
+    display: none;
+}
+
+.tab-view video {
     width: 100%;
     height: 100%;
     object-fit: contain;
 }
 
-#imgPoster {
+.tab-view img {
     background-color: #1b2636;
     position: absolute;
     top: 0;
@@ -175,14 +312,47 @@
     cursor: not-allowed;
 }
 
-.checkmark {
-    display: none;
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
+.page-view {
+    height: 100%;
+    overflow-y: auto;
+    background-color: #1b2636;
 }
 
-.dropdown-content a.checked .checkmark {
-    display: inline;
+.page-body {
+    max-width: 32em;
+    margin: 0 auto;
+    padding: 1.5em;
+    box-sizing: border-box;
+    text-align: left;
+}
+
+.page-title {
+    margin: 0 0 1em;
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.page-message {
+    margin: 0;
+    color: #9aa0a6;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+.setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+    padding: 0.75em 0;
+    border-bottom: 1px solid #2c3034;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.setting-row input[type="checkbox"] {
+    width: 1rem;
+    height: 1rem;
+    accent-color: #8ab4f8;
+    cursor: pointer;
 }

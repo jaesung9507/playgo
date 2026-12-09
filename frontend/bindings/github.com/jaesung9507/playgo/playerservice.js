@@ -11,10 +11,11 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 import * as application$0 from "../../wailsapp/wails/v3/pkg/application/models.js";
 
 /**
+ * @param {string} id
  * @returns {$CancellablePromise<void>}
  */
-export function CloseStream() {
-    return $Call.ByID(1157747804);
+export function CloseStream(id) {
+    return $Call.ByID(1157747804, id);
 }
 
 /**
@@ -33,11 +34,12 @@ export function OpenFile() {
 }
 
 /**
+ * @param {string} id
  * @param {string} url
  * @returns {$CancellablePromise<boolean>}
  */
-export function PlayStream(url) {
-    return $Call.ByID(888913882, url);
+export function PlayStream(id, url) {
+    return $Call.ByID(888913882, id, url);
 }
 
 /**

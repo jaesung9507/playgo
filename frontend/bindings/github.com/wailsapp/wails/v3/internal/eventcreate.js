@@ -8,7 +8,7 @@ import { Create as $Create } from "@wailsio/runtime";
 
 function configure() {
     Object.freeze(Object.assign($Create.Events, {
-        "OnFrame": $Create.ByteSlice,
+        "OnFrame": $$createType0,
         "OnInit": $$createType0,
         "OnSecureInfo": $$createType0,
     }));

@@ -80,6 +80,10 @@ func (f *LocalFile) CloseCh() <-chan any {
 	return f.signal
 }
 
+func (f *LocalFile) Info() stream.Info {
+	return stream.Info{}
+}
+
 func (f *LocalFile) Secure() (bool, bool, map[string]string) {
 	return false, false, nil
 }

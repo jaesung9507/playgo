@@ -96,6 +96,10 @@ func (c *Client) CloseCh() <-chan any {
 	return c.signal
 }
 
+func (c *Client) Info() stream.Info {
+	return stream.Info{}
+}
+
 func (c *Client) Secure() (bool, bool, map[string]string) {
 	return c.tls.Info()
 }

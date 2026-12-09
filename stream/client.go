@@ -4,9 +4,14 @@ import (
 	"context"
 )
 
+type Info struct {
+	Title string `json:"title"`
+}
+
 type Client interface {
 	Dial() error
 	Close()
+	Info() Info
 	CodecData() ([]Codec, error)
 	PacketQueue() <-chan *Packet
 	CloseCh() <-chan any
@@ -14,6 +19,10 @@ type Client interface {
 }
 
 func Dial(ctx context.Context, c Client) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
 	ch := make(chan error, 1)
 	go func() {
 		ch <- c.Dial()
@@ -35,6 +44,10 @@ func Dial(ctx context.Context, c Client) error {
 }
 
 func CodecData(ctx context.Context, c Client) (codecs []Codec, err error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
 	ch := make(chan error, 1)
 	go func() {
 		var err error

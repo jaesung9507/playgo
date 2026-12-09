@@ -9,25 +9,59 @@ import (
 	"runtime"
 	"sync"
 
+	"github.com/wailsapp/wails/v3/pkg/application"
+
 	"github.com/jaesung9507/playgo/stream"
 	"github.com/jaesung9507/playgo/stream/format/fmp4"
 	"github.com/jaesung9507/playgo/stream/route"
-
-	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
+//wails:internal
+type PlayerSession struct {
+	client stream.Client
+	muxer  *fmp4.Muxer
+	ctx    context.Context
+	cancel context.CancelFunc
+	wg     sync.WaitGroup
+}
+
+//wails:internal
+type playerSessions struct {
+	sessions map[string]*PlayerSession
+	lock     sync.Mutex
+}
+
+func (s *playerSessions) Get(id string) *PlayerSession {
+	s.lock.Lock()
+	defer s.lock.Unlock()
+	return s.sessions[id]
+}
+
+func (s *playerSessions) Pop(id string) *PlayerSession {
+	s.lock.Lock()
+	defer s.lock.Unlock()
+	session := s.sessions[id]
+	delete(s.sessions, id)
+	return session
+}
+
+func (s *playerSessions) Push(id string, session *PlayerSession) {
+	s.lock.Lock()
+	s.sessions[id] = session
+	s.lock.Unlock()
+}
+
 type PlayerService struct {
-	app          *application.App
-	ctx          context.Context
-	streamClient stream.Client
-	mp4Muxer     *fmp4.Muxer
-	streamCtx    context.Context
-	cancel       context.CancelFunc
-	wg           sync.WaitGroup
+	app      *application.App
+	ctx      context.Context
+	sessions playerSessions
 }
 
 func NewPlayerService(app *application.App) *PlayerService {
-	return &PlayerService{app: app}
+	return &PlayerService{
+		app:      app,
+		sessions: playerSessions{sessions: make(map[string]*PlayerSession)},
+	}
 }
 
 func (s *PlayerService) Window() application.Window {
@@ -93,8 +127,12 @@ func (s *PlayerService) ServiceStartup(ctx context.Context, options application.
 	}
 
 	s.app.Event.On("OnUpdateEnd", func(event *application.CustomEvent) {
-		s.wg.Add(1)
-		s.streamLoop()
+		if id, _ := event.Data.(string); id != "" {
+			if ss := s.sessions.Get(id); ss != nil {
+				ss.wg.Add(1)
+				go s.streamLoop(id, ss)
+			}
+		}
 	})
 
 	return nil
@@ -107,98 +145,95 @@ func (s *PlayerService) MsgBox(msg string) {
 		Show()
 }
 
-func (s *PlayerService) CloseStream() {
-	if s.cancel != nil {
-		s.cancel()
-		s.cancel = nil
-	}
-	s.wg.Wait()
-
-	if s.streamClient != nil {
-		s.streamClient.Close()
-		s.streamClient = nil
-	}
-
-	if s.mp4Muxer != nil {
-		s.mp4Muxer = nil
+func (s *PlayerService) CloseStream(id string) {
+	if ss := s.sessions.Pop(id); ss != nil {
+		ss.cancel()
+		ss.wg.Wait()
+		if ss.client != nil {
+			ss.client.Close()
+		}
 	}
 }
 
-func (s *PlayerService) initStream(client stream.Client, muxer *fmp4.Muxer) {
-	s.streamClient = client
-	s.mp4Muxer = muxer
-}
+func (s *PlayerService) streamLoop(id string, ss *PlayerSession) {
+	defer func() {
+		ss.wg.Done()
+		s.app.Event.Emit("OnStreamStop", id)
+	}()
 
-func (s *PlayerService) streamLoop() {
-	defer s.wg.Done()
-	if s.streamClient != nil && s.mp4Muxer != nil {
-		defer s.app.Event.Emit("OnStreamStop")
-		for {
-			select {
-			case <-s.streamCtx.Done():
-				return
-			case <-s.streamClient.CloseCh():
-				return
-			case packet := <-s.streamClient.PacketQueue():
-				switch runtime.GOOS {
-				case "linux":
-					packet.CompositionTime = 0
-				}
+	for {
+		select {
+		case <-ss.ctx.Done():
+			return
+		case <-ss.client.CloseCh():
+			return
+		case packet := <-ss.client.PacketQueue():
+			switch runtime.GOOS {
+			case "linux":
+				packet.CompositionTime = 0
+			}
 
-				if buf, _ := s.mp4Muxer.WritePacket(*packet); buf != nil {
-					s.app.Event.Emit("OnFrame", buf)
-				}
+			if buf, _ := ss.muxer.WritePacket(*packet); buf != nil {
+				s.app.Event.Emit("OnFrame", id, buf)
 			}
 		}
 	}
 }
 
-func (s *PlayerService) PlayStream(url string) (result bool) {
-	s.streamCtx, s.cancel = context.WithCancel(s.ctx)
-	c, err := route.NewClient(url)
-	if err != nil {
-		s.MsgBox(err.Error())
-		return false
-	}
+func (s *PlayerService) PlayStream(id string, url string) (result bool) {
+	ss := &PlayerSession{}
+	ss.ctx, ss.cancel = context.WithCancel(s.ctx)
+	ss.wg.Add(1)
+	s.sessions.Push(id, ss)
 
 	defer func() {
+		ss.wg.Done()
 		if !result {
-			c.Close()
+			s.CloseStream(id)
 		}
 	}()
 
-	if err = stream.Dial(s.streamCtx, c); err != nil {
+	client, err := route.NewClient(ss.ctx, url)
+	if err != nil {
 		if !errors.Is(err, context.Canceled) {
-			s.MsgBox(err.Error())
+			s.app.Event.Emit("OnError", id, err.Error())
+		}
+		return false
+	}
+	ss.client = client
+
+	if err = stream.Dial(ss.ctx, ss.client); err != nil {
+		if !errors.Is(err, context.Canceled) {
+			s.app.Event.Emit("OnError", id, err.Error())
 		}
 		return false
 	}
 
-	codecData, err := stream.CodecData(s.streamCtx, c)
+	s.app.Event.Emit("OnInfo", id, ss.client.Info())
+
+	codecData, err := stream.CodecData(ss.ctx, ss.client)
 	if err != nil {
 		if !errors.Is(err, context.Canceled) {
-			s.MsgBox(err.Error())
+			s.app.Event.Emit("OnError", id, err.Error())
 		}
 		return false
 	}
 
 	if len(codecData) <= 0 {
-		s.MsgBox("not found codec info")
+		s.app.Event.Emit("OnError", id, "not found codec info")
 		return false
 	}
 
-	muxer := fmp4.NewMuxer()
-	meta, init, err := muxer.WriteHeader(codecData)
+	ss.muxer = fmp4.NewMuxer()
+	meta, init, err := ss.muxer.WriteHeader(codecData)
 	if err != nil {
-		s.MsgBox(err.Error())
+		s.app.Event.Emit("OnError", id, err.Error())
 		return false
 	}
 
-	secured, trusted, secureInfo := c.Secure()
-	s.app.Event.Emit("OnSecureInfo", secured, trusted, secureInfo)
-
-	s.initStream(c, muxer)
-	s.app.Event.Emit("OnInit", meta, init)
+	secured, trusted, secureInfo := ss.client.Secure()
+	s.app.Event.Emit("OnSecureInfo", id, secured, trusted, secureInfo)
+	s.app.Event.Emit("OnInit", id, meta, init)
 
 	return true
 }

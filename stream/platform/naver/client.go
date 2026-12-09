@@ -11,18 +11,19 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jaesung9507/playgo/secure"
-	"github.com/jaesung9507/playgo/stream"
-	"github.com/jaesung9507/playgo/stream/protocol/hls"
-	"github.com/jaesung9507/playgo/stream/protocol/http"
-
 	"github.com/jaesung9507/nvver"
 	"github.com/jaesung9507/nvver/chzzk"
 	"github.com/jaesung9507/nvver/shoppinglive"
 	"github.com/jaesung9507/nvver/webtoon"
+
+	"github.com/jaesung9507/playgo/secure"
+	"github.com/jaesung9507/playgo/stream"
+	"github.com/jaesung9507/playgo/stream/protocol/hls"
+	"github.com/jaesung9507/playgo/stream/protocol/http"
 )
 
 type Client struct {
+	info       stream.Info
 	url        *url.URL
 	hlsClient  *hls.Client
 	httpClient *http.MP4Client
@@ -46,6 +47,7 @@ func (c *Client) Dial() error {
 			if err != nil {
 				return err
 			}
+			c.info.Title = liveDetail.LiveTitle
 
 			playback, err := liveDetail.GetLivePlayback()
 			if err != nil {
@@ -71,6 +73,7 @@ func (c *Client) Dial() error {
 			if err != nil {
 				return err
 			}
+			c.info.Title = video.VideoTitle
 
 			if playback, err := video.GetLiveRewindPlayback(); err != nil {
 				vods, err := client.GetVideoURL(video.VideoNo, video.VideoID, video.InKey)
@@ -107,6 +110,7 @@ func (c *Client) Dial() error {
 				return err
 			}
 			log.Printf("[NAVER] clip title: %s", clipDetail.ClipTitle)
+			c.info.Title = clipDetail.ClipTitle
 
 			mp4URLs, err := client.GetClipMP4URL(clipDetail.ClipUID, clipDetail.VideoID)
 			if err != nil {
@@ -197,6 +201,7 @@ func (c *Client) Dial() error {
 			if err != nil {
 				return err
 			}
+			c.info.Title = cuts.Title
 
 			vods, err := client.GetCutsURL(cutsID, cuts.AssetID(), token)
 			if err != nil {
@@ -273,6 +278,10 @@ func (c *Client) CloseCh() <-chan any {
 	}
 
 	return nil
+}
+
+func (c *Client) Info() stream.Info {
+	return c.info
 }
 
 func (c *Client) Secure() (bool, bool, map[string]string) {

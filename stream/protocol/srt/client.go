@@ -7,10 +7,10 @@ import (
 	"reflect"
 	"strings"
 
+	srt "github.com/datarhei/gosrt"
+
 	"github.com/jaesung9507/playgo/stream"
 	"github.com/jaesung9507/playgo/stream/format/ts"
-
-	srt "github.com/datarhei/gosrt"
 )
 
 type Client struct {
@@ -89,6 +89,10 @@ func (c *Client) PacketQueue() <-chan *stream.Packet {
 
 func (c *Client) CloseCh() <-chan any {
 	return c.signal
+}
+
+func (c *Client) Info() stream.Info {
+	return stream.Info{}
 }
 
 func (c *Client) Secure() (bool, bool, map[string]string) {

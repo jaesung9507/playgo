@@ -83,6 +83,7 @@ The following platforms are supported via direct URL input.
 
 ### General Features
 - Cross-platform support (Windows, macOS, Linux)
+- Multi-tab streaming playback
 - Simple and intuitive user interface
 - Always on top
 

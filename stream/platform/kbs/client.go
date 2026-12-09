@@ -16,6 +16,7 @@ import (
 )
 
 type Client struct {
+	info      stream.Info
 	url       *url.URL
 	hlsClient *hls.Client
 	mp4Client *http.MP4Client
@@ -66,6 +67,7 @@ func (c *Client) Dial() error {
 			return err
 		}
 		log.Printf("[KBS] video title: %s", contents.ContentsTitle())
+		c.info.Title = contents.ContentsTitle()
 
 		if contents.CDNFileName != "" {
 			hlsURL, err = url.Parse(contents.CDNFileName)
@@ -143,6 +145,10 @@ func (c *Client) CloseCh() <-chan any {
 	}
 
 	return nil
+}
+
+func (c *Client) Info() stream.Info {
+	return c.info
 }
 
 func (c *Client) Secure() (bool, bool, map[string]string) {

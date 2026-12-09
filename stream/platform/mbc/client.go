@@ -17,6 +17,7 @@ import (
 )
 
 type Client struct {
+	info      stream.Info
 	url       *url.URL
 	hlsClient *hls.Client
 	mp4Client *http.MP4Client
@@ -77,6 +78,7 @@ func (c *Client) Dial() error {
 			return fmt.Errorf("failed to get vod info: %w", err)
 		}
 		log.Printf("[MBC] video title: %s", vod.ShareTxt)
+		c.info.Title = vod.ShareTxt
 
 		rawURL, err := vod.URL(client)
 		if err != nil {
@@ -150,6 +152,10 @@ func (c *Client) CloseCh() <-chan any {
 	}
 
 	return nil
+}
+
+func (c *Client) Info() stream.Info {
+	return c.info
 }
 
 func (c *Client) Secure() (bool, bool, map[string]string) {
