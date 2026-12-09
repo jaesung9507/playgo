@@ -226,7 +226,15 @@ function tabTitle(tab) {
     }
 
     if (tab.url.startsWith("file://")) {
-        return decodeURIComponent(tab.url.slice(tab.url.lastIndexOf("/") + 1));
+        const name = tab.url.slice(tab.url.lastIndexOf("/") + 1);
+        if (!name) {
+            return tab.url;
+        }
+        try {
+            return decodeURIComponent(name);
+        } catch {
+            return name;
+        }
     }
 
     try {
