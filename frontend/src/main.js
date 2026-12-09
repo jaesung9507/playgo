@@ -217,6 +217,9 @@ function tabTitle(tab) {
 
     if (tab.url.startsWith(pagePrefix)) {
         const name = tab.url.slice(pagePrefix.length);
+        if (!name) {
+            return "Error";
+        }
         return name[0].toUpperCase() + name.slice(1);
     }
 
