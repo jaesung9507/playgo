@@ -41,7 +41,8 @@ The following platforms are supported via direct URL input.
 | KICK | Live | https://kick.com/{channelSlug} |
 | KICK | Video | https://kick.com/{channelSlug}/videos/{uuid} |
 | KICK | Clip | https://kick.com/{channelSlug}/clips/{clipID} |
-| ReelShort | Episode | https://www.reelshort.com[/{lang}]/episodes/episode-{episodeNumber}-{episodeTitle}-{bookID}-{chapterID} |
+| ReelShort | Episode | https://www.reelshort.com[/{lang}]/episodes/episode-{episodeNumber}-{seriesName}-{bookID}-{chapterID} |
+| GoodShort | Episode | https://www.goodshort.com/episode/{bookName}-{bookID}/{chapterName}-{chapterID} |
 | CIME | Live | https://ci.me/@{channelSlug}/live |
 | CIME | VOD | https://ci.me/@{channelSlug}/vods/{vodID} |
 | CIME | Clip | https://ci.me/clips/{clipID} |

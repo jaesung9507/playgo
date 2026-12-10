@@ -8,7 +8,6 @@ import (
 	"log"
 	"net/url"
 	"path"
-	"path/filepath"
 
 	"github.com/deepch/vdk/format/flv"
 	"golang.org/x/net/publicsuffix"
@@ -19,6 +18,7 @@ import (
 	"github.com/jaesung9507/playgo/stream/format/ts"
 	"github.com/jaesung9507/playgo/stream/platform/cime"
 	"github.com/jaesung9507/playgo/stream/platform/ebs"
+	"github.com/jaesung9507/playgo/stream/platform/goodshort"
 	"github.com/jaesung9507/playgo/stream/platform/jtbc"
 	"github.com/jaesung9507/playgo/stream/platform/kbs"
 	"github.com/jaesung9507/playgo/stream/platform/kick"
@@ -85,6 +85,8 @@ func NewHTTPClient(ctx context.Context, parsedURL *url.URL) (stream.Client, erro
 		return tvchosun.New(parsedURL), nil
 	case "reelshort.com":
 		return reelshort.New(parsedURL), nil
+	case "goodshort.com":
+		return goodshort.New(parsedURL), nil
 	case "tiktok.com":
 		return tiktok.New(parsedURL), nil
 	case "naver.com":
@@ -92,7 +94,7 @@ func NewHTTPClient(ctx context.Context, parsedURL *url.URL) (stream.Client, erro
 	case "youtube.com", "youtu.be", "youtubekids.com":
 		return youtube.New(parsedURL), nil
 	default:
-		ext := filepath.Ext(path.Base(parsedURL.Path))
+		ext := path.Ext(parsedURL.Path)
 		switch ext {
 		case ".m3u8":
 			return hls.New(parsedURL), nil

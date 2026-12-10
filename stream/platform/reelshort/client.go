@@ -2,6 +2,7 @@ package reelshort
 
 import (
 	"errors"
+	"fmt"
 	"log"
 	"net/url"
 
@@ -32,6 +33,10 @@ func (c *Client) Dial() error {
 	log.Printf("[ReelShort] video title: %s", video.Name)
 	c.info.Title = video.Name
 	c.info.Icon = video.Icon
+
+	if video.ContentURL == "" {
+		return fmt.Errorf("not found content url: %#+v", video)
+	}
 
 	mediaURL, err := url.Parse(video.ContentURL)
 	if err != nil {
