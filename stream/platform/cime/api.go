@@ -19,12 +19,22 @@ type Video struct {
 	Playback struct {
 		URL string `json:"url"`
 	} `json:"playback"`
+	rawHTML []byte `json:"-"`
 }
 
 type SignCookieReq struct {
 	Type    string `json:"type"`
 	ClipID  string `json:"clipId,omitempty"`
 	VideoID string `json:"videoId,omitempty"`
+}
+
+func (v *Video) Icon() string {
+	m := regexp.MustCompile(`(?is)<link\b[^>]*?\brel=["'][^"']*\bicon\b[^"']*["'][^>]*?\bhref=["']([^"']+)["'][^>]*?>`).FindSubmatch(v.rawHTML)
+	if len(m) > 0 {
+		return string(m[1])
+	}
+
+	return ""
 }
 
 func (v *Video) SignCookie(client *http.Client) error {
@@ -85,6 +95,7 @@ func GetLiveVideo(client *http.Client, channelSlug string) (*Video, error) {
 
 	video := &result.Args[0].BodyData.Live
 	video.Type = "LIVE"
+	video.rawHTML = data
 
 	return video, nil
 }
@@ -130,6 +141,7 @@ func GetVODVideo(client *http.Client, channelSlug, vodID string) (*Video, error)
 
 	video := &result.Args[0].BodyData.VOD
 	video.Type = "VIDEO"
+	video.rawHTML = data
 
 	return video, nil
 }
@@ -173,6 +185,7 @@ func GetClipVideo(client *http.Client, clipID string) (*Video, error) {
 		for _, clip := range args.BodyData.Clips {
 			if clip.ID == clipID {
 				clip.Type = "CLIP"
+				clip.rawHTML = data
 				return &clip, nil
 			}
 		}

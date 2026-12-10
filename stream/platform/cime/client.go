@@ -54,6 +54,7 @@ func (c *Client) Dial() (err error) {
 	if video != nil {
 		log.Printf("[CIME] video title: %s", video.Title)
 		c.info.Title = video.Title
+		c.info.Icon = video.Icon()
 
 		if video.State != "ACTIVE" {
 			return fmt.Errorf("state: %s", video.State)
