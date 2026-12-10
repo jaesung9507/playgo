@@ -6,6 +6,7 @@ import (
 
 type Info struct {
 	Title string `json:"title"`
+	Icon  string `json:"icon"`
 }
 
 type Client interface {

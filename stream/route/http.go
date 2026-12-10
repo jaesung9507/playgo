@@ -27,6 +27,7 @@ import (
 	"github.com/jaesung9507/playgo/stream/platform/obs"
 	"github.com/jaesung9507/playgo/stream/platform/pandatv"
 	"github.com/jaesung9507/playgo/stream/platform/popkontv"
+	"github.com/jaesung9507/playgo/stream/platform/reelshort"
 	"github.com/jaesung9507/playgo/stream/platform/sbs"
 	"github.com/jaesung9507/playgo/stream/platform/tiktok"
 	"github.com/jaesung9507/playgo/stream/platform/tvchosun"
@@ -82,6 +83,8 @@ func NewHTTPClient(ctx context.Context, parsedURL *url.URL) (stream.Client, erro
 		return obs.New(parsedURL), nil
 	case "tvchosun.com":
 		return tvchosun.New(parsedURL), nil
+	case "reelshort.com":
+		return reelshort.New(parsedURL), nil
 	case "tiktok.com":
 		return tiktok.New(parsedURL), nil
 	case "naver.com":

@@ -262,7 +262,11 @@ function createTabIcon(tab) {
 
     let url;
     try {
-        url = new URL(tab.url);
+        if (tab.info?.icon) {
+            url = new URL(tab.info.icon)
+        } else {
+            url = `${new URL(tab.url).origin}/favicon.ico`;
+        }
     } catch {
         return createIcon(EarthIcon);
     }
@@ -270,7 +274,7 @@ function createTabIcon(tab) {
     const img = new Image();
     img.className = "tab-icon";
     img.onerror = () => img.replaceWith(createIcon(EarthIcon));
-    img.src = `${url.origin}/favicon.ico`;
+    img.src = url;
     return img;
 }
 
