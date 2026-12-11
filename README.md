@@ -43,6 +43,7 @@ The following platforms are supported via direct URL input.
 | KICK | Clip | https://kick.com/{channelSlug}/clips/{clipID} |
 | ReelShort | Episode | https://www.reelshort.com[/{lang}]/episodes/episode-{episodeNumber}-{seriesName}-{bookID}-{chapterID} |
 | GoodShort | Episode | https://www.goodshort.com/episode/{bookName}-{bookID}/{chapterName}-{chapterID} |
+| EarthCam | Live | https://(www.\|my)earthcam.com/{...}/[?cam={cam}] |
 | CIME | Live | https://ci.me/@{channelSlug}/live |
 | CIME | VOD | https://ci.me/@{channelSlug}/vods/{vodID} |
 | CIME | Clip | https://ci.me/clips/{clipID} |

@@ -17,6 +17,7 @@ import (
 	"github.com/jaesung9507/playgo/stream/codec/h26x/h265"
 	"github.com/jaesung9507/playgo/stream/format/ts"
 	"github.com/jaesung9507/playgo/stream/platform/cime"
+	"github.com/jaesung9507/playgo/stream/platform/earthcam"
 	"github.com/jaesung9507/playgo/stream/platform/ebs"
 	"github.com/jaesung9507/playgo/stream/platform/goodshort"
 	"github.com/jaesung9507/playgo/stream/platform/jtbc"
@@ -87,6 +88,8 @@ func NewHTTPClient(ctx context.Context, parsedURL *url.URL) (stream.Client, erro
 		return reelshort.New(parsedURL), nil
 	case "goodshort.com":
 		return goodshort.New(parsedURL), nil
+	case "earthcam.com", "myearthcam.com":
+		return earthcam.New(parsedURL), nil
 	case "tiktok.com":
 		return tiktok.New(parsedURL), nil
 	case "naver.com":
