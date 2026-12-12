@@ -16,18 +16,21 @@ import (
 )
 
 type Muxer struct {
-	tracks      []*fmp4.InitTrack
-	samples     map[int8][]*fmp4.Sample
-	baseTimes   map[int8]uint64
-	prevPackets map[int8]*stream.Packet
-	sequenceNum uint32
-	maxFrames   int
+	tracks        []*fmp4.InitTrack
+	samples       map[int8][]*fmp4.Sample
+	baseTimes     map[int8]uint64
+	firstTimes    map[int8]time.Duration
+	prevPackets   map[int8]*stream.Packet
+	sequenceNum   uint32
+	maxFrames     int
+	timelineReady bool
 }
 
 func NewMuxer() *Muxer {
 	return &Muxer{
 		baseTimes:   make(map[int8]uint64),
 		samples:     make(map[int8][]*fmp4.Sample),
+		firstTimes:  make(map[int8]time.Duration),
 		prevPackets: make(map[int8]*stream.Packet),
 		maxFrames:   5,
 	}
@@ -95,6 +98,10 @@ func (m *Muxer) WritePacket(packet stream.Packet) ([]byte, error) {
 
 	track := m.tracks[packet.Idx]
 
+	if _, ok := m.firstTimes[packet.Idx]; !ok {
+		m.firstTimes[packet.Idx] = packet.Time
+	}
+
 	if prev := m.prevPackets[packet.Idx]; prev != nil {
 		sample := &fmp4.Sample{
 			Duration:        uint32((packet.Time - prev.Time) * time.Duration(track.TimeScale) / time.Second),
@@ -103,6 +110,28 @@ func (m *Muxer) WritePacket(packet stream.Packet) ([]byte, error) {
 			Payload:         prev.Data,
 		}
 		m.samples[packet.Idx] = append(m.samples[packet.Idx], sample)
+	}
+
+	if !m.timelineReady {
+		if len(m.firstTimes) < len(m.tracks) {
+			return nil, nil
+		}
+
+		var origin time.Duration
+		for i, at := range m.firstTimes {
+			if i == 0 || at < origin {
+				origin = at
+			}
+		}
+
+		for idx, at := range m.firstTimes {
+			offset := at - origin
+			if offset > 0 {
+				timescale := uint64(m.tracks[idx].TimeScale)
+				m.baseTimes[idx] = (uint64(offset)*timescale + uint64(time.Second)/2) / uint64(time.Second)
+			}
+		}
+		m.timelineReady = true
 	}
 
 	if len(m.samples[packet.Idx]) < m.maxFrames {
