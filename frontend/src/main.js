@@ -718,12 +718,38 @@ function appendFrameData(tab, frame) {
     }
 }
 
+function trySkipGap(tab) {
+    if (tab.video.paused || tab.video.ended || !tab.video.buffered.length) {
+        return;
+    }
+
+    let target = -1;
+    for (let i = 0; i < tab.video.buffered.length; i++) {
+        const start = tab.video.buffered.start(i);
+        if (tab.video.currentTime >= start && tab.video.currentTime < tab.video.buffered.end(i)) {
+            return;
+        }
+        if (start > tab.video.currentTime) {
+            target = start;
+            break;
+        }
+    }
+
+    const gap = target - tab.video.currentTime;
+    if (gap <= 0 || gap > 2.0) {
+        return;
+    }
+
+    tab.video.currentTime = target + 0.001;
+}
+
 function onUpdateEnd(tab) {
     tab.isAppending = false;
     if (tab.video.paused) {
         tab.video.play().catch(e => console.warn("failed to resume play:", e));
     }
     appendNextFrame(tab);
+    trySkipGap(tab);
 }
 
 initialize();
