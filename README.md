@@ -38,6 +38,7 @@ The following platforms are supported via direct URL input.
 | YouTube | Music | https://music.youtube.com/watch?v={videoID} |
 | TikTok | Video | https://www.tiktok.com/@{uniqueID}/video/{videoID} |
 | TikTok | Live | https://www.tiktok.com/@{uniqueID}/live |
+| Vimeo | Video | https://vimeo.com/{videoID} |
 | KICK | Live | https://kick.com/{channelSlug} |
 | KICK | Video | https://kick.com/{channelSlug}/videos/{uuid} |
 | KICK | Clip | https://kick.com/{channelSlug}/clips/{clipID} |
