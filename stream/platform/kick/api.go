@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-)
 
-const userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36"
+	"github.com/jaesung9507/playgo/webstealth"
+)
 
 type Channel struct {
 	ID             int64  `json:"id"`
@@ -34,7 +34,7 @@ func GetChannel(client *http.Client, channelSlug string) (*Channel, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", userAgent)
+	webstealth.SetUserAgent(req)
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -55,7 +55,7 @@ func GetLiveStream(client *http.Client, channelSlug string) (*LiveStream, error)
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", userAgent)
+	webstealth.SetUserAgent(req)
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -78,7 +78,7 @@ func GetVideo(client *http.Client, channelID int64, uuid string) (*Video, error)
 	if err != nil {
 		return nil, fmt.Errorf("failed to new request: %w", err)
 	}
-	req.Header.Set("User-Agent", userAgent)
+	webstealth.SetUserAgent(req)
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -121,7 +121,7 @@ func GetClip(client *http.Client, clipID string) (*Clip, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", userAgent)
+	webstealth.SetUserAgent(req)
 
 	resp, err := client.Do(req)
 	if err != nil {

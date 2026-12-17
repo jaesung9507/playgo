@@ -5,8 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
+	"net/url"
 	"regexp"
+
+	"github.com/jaesung9507/playgo/webstealth"
 )
 
 const (
@@ -24,11 +28,18 @@ func (t *transport) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 func GetLiveFLVURL(client *http.Client, uniqueID string) (string, error) {
-	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("https://www.tiktok.com/@%s/live", uniqueID), nil)
+	htmlURL := url.URL{
+		Scheme: "https",
+		Host:   "www.tiktok.com",
+		Path:   fmt.Sprintf("/@%s/live", uniqueID),
+	}
+
+	log.Printf("[TikTok] request html: %s", htmlURL.String())
+	req, err := http.NewRequest(http.MethodGet, htmlURL.String(), nil)
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36")
+	webstealth.SetUserAgent(req)
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -39,6 +50,14 @@ func GetLiveFLVURL(client *http.Client, uniqueID string) (string, error) {
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return "", fmt.Errorf("failed to read body: %w", err)
+	}
+
+	if webstealth.IsChallenge(data) {
+		log.Printf("[TikTok] challenge: %s", htmlURL.String())
+		data, err = webstealth.HandleChallenge(htmlURL.String())
+		if err != nil {
+			return "", fmt.Errorf("failed to challenge: %w", err)
+		}
 	}
 
 	m := regexp.MustCompile(`(?s)<script [^>]*id="SIGI_STATE"[^>]*>(.*?)</script>`).FindSubmatch(data)

@@ -1,0 +1,9 @@
+package webstealth
+
+import "net/http"
+
+const UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+
+func SetUserAgent(req *http.Request) {
+	req.Header.Set("User-Agent", UserAgent)
+}

@@ -91,6 +91,39 @@ The following platforms are supported via direct URL input.
 - Simple and intuitive user interface
 - Always on top
 
+## Architecture
+```mermaid
+flowchart TB
+    subgraph WAILS[Wails v3]
+        direction TB
+        subgraph FE[Frontend]
+            direction LR
+            JS -->|fMP4| MSE
+        end
+
+        FE <--> SVC[PlayerService]
+    end
+
+    subgraph STREAM
+        direction LR
+        ROUTE --> PLATFORM
+        PLATFORM --> PROTOCOL
+        PROTOCOL --> FORMAT
+        FORMAT --> CODEC
+    end
+
+    subgraph COMMON[" "]
+        direction LR
+        WEBSTEALTH
+        SECURE
+
+        WEBSTEALTH ~~~ SECURE
+    end
+
+    WAILS <--> STREAM
+    STREAM -.-> COMMON
+```
+
 ## Build
 To build the application, make sure [Wails](https://wails.io/) is installed:
 ```bash

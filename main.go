@@ -6,6 +6,8 @@ import (
 	"runtime"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"github.com/jaesung9507/playgo/webstealth"
 )
 
 // Wails uses Go's `embed` package to embed the frontend files into the binary.
@@ -60,6 +62,7 @@ func main() {
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
+		RawMessageHandler: webstealth.HandleRawMessage,
 	})
 	app.RegisterService(application.NewService(NewPlayerService(app)))
 

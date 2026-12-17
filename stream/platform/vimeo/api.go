@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+
+	"github.com/jaesung9507/playgo/webstealth"
 )
 
 type Video struct {
@@ -147,7 +149,7 @@ func GetVideo(client *http.Client, htmlURL *url.URL) (*Video, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to new request: %w", err)
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36")
+	webstealth.SetUserAgent(req)
 
 	log.Printf("[Vimeo] request html: %s", htmlURL.String())
 	resp, err := client.Do(req)
@@ -163,6 +165,14 @@ func GetVideo(client *http.Client, htmlURL *url.URL) (*Video, error) {
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read body: %w", err)
+	}
+
+	if webstealth.IsChallenge(data) {
+		log.Printf("[Vimeo] challenge: %s", htmlURL.String())
+		data, err = webstealth.HandleChallenge(htmlURL.String())
+		if err != nil {
+			return nil, fmt.Errorf("failed to challenge: %w", err)
+		}
 	}
 
 	m := regexp.MustCompile(`(?s)<script [^>]*id="__NEXT_DATA__"[^>]*>(.*?)</script>`).FindSubmatch(data)
