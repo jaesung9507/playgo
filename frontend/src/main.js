@@ -1,4 +1,7 @@
 import SettingsIcon from '~icons/mdi/cog';
+import HistoryIcon from '~icons/mdi/history';
+import OpenFileIcon from '~icons/mdi/folder-open';
+import QuitIcon from '~icons/mdi/exit-to-app';
 import EarthIcon from '~icons/mdi/earth';
 import LockIcon from '~icons/mdi/lock';
 import LockOffIcon from '~icons/mdi/lock-off';
@@ -22,10 +25,13 @@ let alwaysOnTop = false;
 let tabs = [];
 let activeTab = 0;
 let nextTabID = 0;
+let historyEntries = [];
 
 const storageKeyURL = "playgo:ui:url";
 const storageKeyAutoReconnect = "playgo:setting:autoReconnect";
 const storageKeyAlwaysOnTop = "playgo:setting:alwaysOnTop";
+const storageKeyHistory = "playgo:history";
+const maxHistoryEntries = 100;
 
 const pagePrefix = "playgo://";
 
@@ -39,8 +45,25 @@ const elVideos = document.getElementById("elVideos");
 const btnMenu = document.getElementById("btnMenu");
 const dropdownMenu = document.getElementById("dropdownMenu");
 const menuOpenFile = document.getElementById("menuOpenFile");
+const menuHistory = document.getElementById("menuHistory");
+const historySubmenu = document.getElementById("historySubmenu");
+const historyMenuList = document.getElementById("historyMenuList");
+const menuAllHistory = document.getElementById("menuAllHistory");
 const menuSettings = document.getElementById("menuSettings");
 const menuQuit = document.getElementById("menuQuit");
+
+for (const [element, svg] of [
+    [menuOpenFile, OpenFileIcon],
+    [menuHistory, HistoryIcon],
+    [menuAllHistory, HistoryIcon],
+    [menuSettings, SettingsIcon],
+    [menuQuit, QuitIcon],
+]) {
+    const icon = document.createElement("span");
+    icon.className = "menu-icon";
+    icon.innerHTML = svg;
+    element.prepend(icon);
+}
 
 const panels = Object.fromEntries(
     Object.entries(import.meta.glob('./panels/*.html', {query: '?raw', import: 'default', eager: true}))
@@ -75,6 +98,7 @@ function setURLIcon(svg, title = "", color = "") {
 }
 
 function initialize() {
+    historyEntries = loadHistory();
     tabs = [createTab()];
     tabs[0].draft = localStorage.getItem(storageKeyURL) || "";
     inputURL.value = tabs[0].draft;
@@ -89,6 +113,7 @@ function initialize() {
     renderTabs();
     syncControls();
     applySecure(tabs[activeTab]);
+    refreshHistoryViews();
 }
 
 function createPageView(name) {
@@ -112,6 +137,10 @@ function createPageView(name) {
         input.checked = settings[input.dataset.setting].get();
     }
 
+    if (name === "history") {
+        setupHistoryPage(view);
+    }
+
     return view;
 }
 
@@ -121,6 +150,281 @@ function syncSettings() {
             input.checked = settings[input.dataset.setting].get();
         }
     }
+}
+
+function loadHistory() {
+    try {
+        const stored = JSON.parse(localStorage.getItem(storageKeyHistory) || "[]");
+        if (!Array.isArray(stored)) {
+            return [];
+        }
+
+        return stored
+            .filter(entry => entry && typeof entry.url === "string" && entry.url)
+            .map(entry => ({
+                url: entry.url,
+                title: typeof entry.title === "string" ? entry.title : "",
+                icon: typeof entry.icon === "string" ? entry.icon : "",
+                visitedAt: Number(entry.visitedAt) || 0,
+            }))
+            .slice(0, maxHistoryEntries);
+    } catch (e) {
+        console.error("failed to load history:", e);
+        return [];
+    }
+}
+
+function saveHistory() {
+    localStorage.setItem(storageKeyHistory, JSON.stringify(historyEntries));
+}
+
+function historyTitle(entry) {
+    if (entry.title) {
+        return entry.title;
+    }
+
+    if (entry.url.startsWith("file://")) {
+        const name = entry.url.slice(entry.url.lastIndexOf("/") + 1);
+        if (name) {
+            try {
+                return decodeURIComponent(name);
+            } catch {
+                return name;
+            }
+        }
+    }
+
+    try {
+        return new URL(entry.url).hostname || entry.url;
+    } catch {
+        return entry.url;
+    }
+}
+
+function formatHistoryTime(timestamp) {
+    if (!timestamp) {
+        return "";
+    }
+
+    try {
+        return new Date(timestamp).toLocaleString();
+    } catch {
+        return "";
+    }
+}
+
+function recordHistory(url) {
+    if (!url || url.startsWith(pagePrefix)) {
+        return;
+    }
+
+    const previous = historyEntries.find(entry => entry.url === url);
+    historyEntries = [
+        {
+            url,
+            title: previous?.title || "",
+            icon: previous?.icon || "",
+            visitedAt: Date.now(),
+        },
+        ...historyEntries.filter(entry => entry.url !== url),
+    ].slice(0, maxHistoryEntries);
+
+    saveHistory();
+    refreshHistoryViews();
+}
+
+function updateHistoryInfo(url, info) {
+    const entry = historyEntries.find(entry => entry.url === url);
+    if (!entry) {
+        return;
+    }
+
+    let changed = false;
+    if (info?.title && entry.title !== info.title) {
+        entry.title = info.title;
+        changed = true;
+    }
+    if (typeof info?.icon === "string" && entry.icon !== info.icon) {
+        entry.icon = info.icon;
+        changed = true;
+    }
+    if (!changed) {
+        return;
+    }
+
+    saveHistory();
+    refreshHistoryViews();
+}
+
+function clearHistory() {
+    historyEntries = [];
+    saveHistory();
+    refreshHistoryViews();
+}
+
+function createHistoryIcon(entry, className) {
+    const icon = document.createElement("span");
+    icon.className = className;
+    icon.append(createTabIcon({url: entry.url, info: {icon: entry.icon}}));
+    return icon;
+}
+
+function createHistoryMenuEntry(entry) {
+    const link = document.createElement("a");
+    link.href = "#";
+    link.className = "history-menu-entry";
+    link.dataset.historyUrl = entry.url;
+    link.title = entry.url;
+
+    const icon = createHistoryIcon(entry, "history-menu-icon");
+
+    const title = document.createElement("span");
+    title.className = "history-menu-title";
+    title.textContent = historyTitle(entry);
+
+    link.append(icon, title);
+    return link;
+}
+
+function renderHistoryMenu() {
+    historyMenuList.replaceChildren();
+
+    if (historyEntries.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "history-menu-empty";
+        empty.textContent = "No history yet";
+        historyMenuList.append(empty);
+        return;
+    }
+
+    for (const entry of historyEntries.slice(0, 8)) {
+        historyMenuList.append(createHistoryMenuEntry(entry));
+    }
+
+    syncHistoryMenu();
+}
+
+function syncHistoryMenu() {
+    const disabled = tabs[activeTab]?.isPlaying === true;
+    for (const link of historyMenuList.querySelectorAll("[data-history-url]")) {
+        link.classList.toggle("disabled", disabled);
+        link.setAttribute("aria-disabled", String(disabled));
+    }
+}
+
+function renderHistoryPage(view) {
+    const list = view.querySelector(".history-list");
+    if (!list) {
+        return;
+    }
+
+    const count = view.querySelector(".history-count");
+    if (count) {
+        count.textContent = `${historyEntries.length} ${historyEntries.length === 1 ? "entry" : "entries"}`;
+    }
+
+    const clear = view.querySelector(".clear-history-button");
+    if (clear) {
+        clear.disabled = historyEntries.length === 0;
+    }
+
+    list.replaceChildren();
+    if (historyEntries.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "history-empty";
+        empty.textContent = "No history yet";
+        list.append(empty);
+        return;
+    }
+
+    for (const entry of historyEntries) {
+        const item = document.createElement("li");
+        item.className = "history-item";
+
+        const link = document.createElement("button");
+        link.type = "button";
+        link.className = "history-link";
+        link.dataset.historyUrl = entry.url;
+        link.title = entry.url;
+
+        const icon = createHistoryIcon(entry, "history-icon");
+
+        const details = document.createElement("span");
+        details.className = "history-details";
+
+        const title = document.createElement("span");
+        title.className = "history-title";
+        title.textContent = historyTitle(entry);
+
+        const url = document.createElement("span");
+        url.className = "history-url";
+        url.textContent = entry.url;
+
+        const time = document.createElement("span");
+        time.className = "history-time";
+        time.textContent = formatHistoryTime(entry.visitedAt);
+
+        details.append(title, url, time);
+        link.append(icon, details);
+        item.append(link);
+        list.append(item);
+    }
+}
+
+function setupHistoryPage(view) {
+    view.addEventListener("click", (event) => {
+        if (event.target.closest(".clear-history-button")) {
+            clearHistory();
+            return;
+        }
+
+        const link = event.target.closest("[data-history-url]");
+        if (link) {
+            event.preventDefault();
+            openHistoryURL(link.dataset.historyUrl);
+        }
+    });
+
+    renderHistoryPage(view);
+}
+
+function refreshHistoryViews() {
+    renderHistoryMenu();
+
+    for (const tab of tabs) {
+        if (tab.url === `${pagePrefix}history` && tab.pageView) {
+            renderHistoryPage(tab.pageView);
+        }
+    }
+}
+
+function openHistoryURL(url) {
+    if (!url) {
+        return;
+    }
+
+    closeMenu();
+    const tab = tabs[activeTab];
+    if (tab.isPlaying) {
+        return;
+    }
+
+    clearAutoReconnect(tab);
+    inputURL.value = url;
+    recordHistory(url);
+    playTab(tab, url);
+}
+
+function closeHistorySubmenu() {
+    historySubmenu.classList.remove("show");
+    menuHistory.classList.remove("active");
+    menuHistory.setAttribute("aria-expanded", "false");
+}
+
+function closeMenu() {
+    dropdownMenu.classList.remove("show");
+    btnMenu.classList.remove("active");
+    closeHistorySubmenu();
 }
 
 function createTab(url = "") {
@@ -257,7 +561,13 @@ function createTabIcon(tab) {
     }
 
     if (tab.url.startsWith(pagePrefix)) {
-        return createIcon(tab.url === `${pagePrefix}settings` ? SettingsIcon : EarthIcon);
+        if (tab.url === `${pagePrefix}settings`) {
+            return createIcon(SettingsIcon);
+        }
+        if (tab.url === `${pagePrefix}history`) {
+            return createIcon(HistoryIcon);
+        }
+        return createIcon(EarthIcon);
     }
 
     let url;
@@ -319,6 +629,7 @@ function syncControls() {
     inputURL.disabled = tab.isPlaying;
     btnReconnect.disabled = onPage || !tab.isPlaying || tab.isConnecting;
     menuOpenFile.classList.toggle("disabled", tab.isPlaying);
+    syncHistoryMenu();
 }
 
 function activateTab(index) {
@@ -467,14 +778,45 @@ function onPlayGo() {
         return;
     }
 
+    recordHistory(url);
     playTab(tab, url);
 }
 
 btnPlayGo.addEventListener("click", onPlayGo);
 
 btnMenu.addEventListener("click", () => {
-    dropdownMenu.classList.toggle("show");
-    btnMenu.classList.toggle("active");
+    const open = !dropdownMenu.classList.contains("show");
+    dropdownMenu.classList.toggle("show", open);
+    btnMenu.classList.toggle("active", open);
+    if (!open) {
+        closeHistorySubmenu();
+    }
+});
+
+menuHistory.addEventListener("click", () => {
+    const open = !historySubmenu.classList.contains("show");
+    if (open) {
+        renderHistoryMenu();
+    }
+    historySubmenu.classList.toggle("show", open);
+    menuHistory.classList.toggle("active", open);
+    menuHistory.setAttribute("aria-expanded", String(open));
+});
+
+historySubmenu.addEventListener("click", (event) => {
+    const link = event.target.closest("[data-history-url]");
+    if (!link || link.classList.contains("disabled")) {
+        return;
+    }
+
+    event.preventDefault();
+    openHistoryURL(link.dataset.historyUrl);
+});
+
+menuAllHistory.addEventListener("click", (event) => {
+    event.preventDefault();
+    closeMenu();
+    openPage("history");
 });
 
 btnReconnect.addEventListener("click", () => {
@@ -485,10 +827,7 @@ btnReconnect.addEventListener("click", () => {
 
 window.addEventListener("click", (event) => {
     if (!event.target.closest(".dropdown") || event.target.closest("a:not(.disabled)")) {
-        if (dropdownMenu.classList.contains("show")) {
-            dropdownMenu.classList.remove("show");
-            btnMenu.classList.remove("active");
-        }
+        closeMenu();
     }
 });
 
@@ -562,6 +901,7 @@ Events.On("OnInfo", function (event) {
     }
 
     tab.info = info;
+    updateHistoryInfo(tab.url, info);
     renderTabs();
 });
 

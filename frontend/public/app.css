@@ -162,7 +162,7 @@
     object-fit: contain;
 }
 
-.tab-view img {
+.tab-view > img {
     background-color: #1b2636;
     position: absolute;
     top: 0;
@@ -296,9 +296,11 @@
 .dropdown-content a {
     position: relative;
     color: #e8eaed;
-    padding: 10px 10px 10px 30px;
+    padding: 10px 12px;
     text-decoration: none;
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
     text-align: left;
     font-size: 0.8rem;
 }
@@ -310,6 +312,133 @@
 .dropdown-content a.disabled {
     color: #5f6368;
     cursor: not-allowed;
+}
+
+.dropdown-content a.disabled .menu-icon {
+    color: inherit;
+}
+
+.dropdown-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    box-sizing: border-box;
+    border: none;
+    background-color: transparent;
+    color: #e8eaed;
+    padding: 10px 12px;
+    gap: 0.6em;
+    text-align: left;
+    font-family: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.dropdown-item:hover,
+.dropdown-item.active {
+    background-color: #5f6368;
+}
+
+.menu-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1em;
+    height: 1em;
+    color: #9aa0a6;
+    flex-shrink: 0;
+}
+
+.menu-icon svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.menu-arrow {
+    color: #9aa0a6;
+    margin-left: auto;
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.dropdown-submenu-wrap {
+    position: relative;
+}
+
+.dropdown-submenu {
+    display: none;
+    position: absolute;
+    top: 0;
+    right: calc(100% + 0.25em);
+    min-width: 260px;
+    max-width: 340px;
+    background-color: #3c4043;
+    box-shadow: 0px 8px 16px 0px rgba(0,0,0,1);
+    border-radius: 0.5em;
+    border: 1px solid #5f6368;
+    padding: 0.5em 0;
+    z-index: 2;
+}
+
+.dropdown-submenu.show {
+    display: block;
+}
+
+.history-menu-list {
+    max-height: 20em;
+    overflow-y: auto;
+}
+
+.dropdown-content .history-menu-entry {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 0.55em 0.75em;
+}
+
+.history-menu-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1em;
+    height: 1em;
+    color: #9aa0a6;
+    flex-shrink: 0;
+}
+
+.history-menu-icon .tab-icon {
+    width: 100%;
+    height: 100%;
+}
+
+.dropdown-content .history-menu-entry.disabled .history-menu-icon {
+    color: inherit;
+}
+
+.history-menu-title {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.history-menu-empty {
+    color: #9aa0a6;
+    padding: 0.6em 0.75em;
+    font-size: 0.8rem;
+}
+
+.dropdown-content .history-menu-all {
+    margin-top: 0.35em;
+    border-top: 1px solid #5f6368;
+    color: #8ab4f8;
+}
+
+.dropdown-content .history-menu-all .menu-icon {
+    color: inherit;
 }
 
 .page-view {
@@ -355,4 +484,100 @@
     height: 1rem;
     accent-color: #8ab4f8;
     cursor: pointer;
+}
+
+.history-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+    margin-bottom: 1em;
+}
+
+.history-count {
+    color: #9aa0a6;
+    font-size: 0.85rem;
+}
+
+.clear-history-button {
+    padding: 0.4em 0.8em;
+    font-size: 0.8rem;
+}
+
+.history-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.history-item {
+    border-bottom: 1px solid #2c3034;
+}
+
+.history-link {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75em;
+    width: 100%;
+    border: none;
+    background-color: transparent;
+    color: #e8eaed;
+    padding: 0.75em 0;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.history-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25em;
+    height: 1.25em;
+    margin-top: 0.1em;
+    color: #9aa0a6;
+    flex-shrink: 0;
+}
+
+.history-icon .tab-icon {
+    width: 100%;
+    height: 100%;
+}
+
+.history-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+    min-width: 0;
+    flex: 1;
+}
+
+.history-link:hover .history-title {
+    color: #8ab4f8;
+}
+
+.history-title {
+    font-size: 0.95rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.history-url {
+    color: #9aa0a6;
+    font-size: 0.8rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.history-time {
+    color: #70757a;
+    font-size: 0.75rem;
+}
+
+.history-empty {
+    color: #9aa0a6;
+    padding: 0.75em 0;
+    font-size: 0.9rem;
 }

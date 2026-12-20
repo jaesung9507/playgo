@@ -26,6 +26,16 @@
                 <button class="button button-icon" id="btnMenu" title="More options">⋮</button>
                 <div id="dropdownMenu" class="dropdown-content">
                     <a href="#" id="menuOpenFile">Open File…</a>
+                    <div class="dropdown-submenu-wrap">
+                        <button type="button" id="menuHistory" class="dropdown-item" aria-haspopup="true" aria-expanded="false">
+                            History
+                            <span class="menu-arrow" aria-hidden="true">›</span>
+                        </button>
+                        <div id="historySubmenu" class="dropdown-submenu">
+                            <div id="historyMenuList" class="history-menu-list"></div>
+                            <a href="#" id="menuAllHistory">View All History</a>
+                        </div>
+                    </div>
                     <a href="#" id="menuSettings">Settings</a>
                     <a href="#" id="menuQuit">Quit</a>
                 </div>
