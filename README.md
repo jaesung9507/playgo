@@ -55,8 +55,10 @@ The following platforms are supported via direct URL input.
 | ~~NAVER TV~~ | ~~VOD~~ | ~~[https://tv.naver.com/v/{vodNo}](https://tv.naver.com/v/{vodNo})~~ (Discontinued) |
 | ~~NAVER TV~~ | ~~Clip~~ | ~~[https://tv.naver.com/h/{clipNo}](https://tv.naver.com/h/{clipNo})~~ (Discontinued) |
 | Shopping Live | Live | https://view.shoppinglive.naver.com/lives/{broadcastID} |
+| Shopping Live | Replay | https://view.shoppinglive.naver.com/replays/{broadcastID} |
 | Shopping Live | Short Clip | https://view.shoppinglive.naver.com/shortclips/{shortClipID} |
 | WEBTOON | Cuts | https://comic.naver.com/cuts/v?id={cutsID} |
+| NAVER | Clip | https://m.naver.com/shorts/[?seedMediaId={videoID}&serviceType=CLIP] |
 | Panda TV | Live | https://www.pandalive.co.kr/play/{userID} |
 | Popkon TV | Live | https://www.popkontv.com/live/view?castId={castID}&partnerCode={partnerCode} |
 | Popkon TV | VOD | https://www.popkontv.com/vod/{vodID} |

@@ -11,7 +11,7 @@ require (
 	github.com/deepch/vdk v0.0.20
 	github.com/dop251/goja v0.0.0-20261202220427-71e94f4462ff
 	github.com/google/uuid v1.6.0
-	github.com/jaesung9507/nvver v1.3.3
+	github.com/jaesung9507/nvver v1.4.0
 	github.com/kkdai/youtube/v2 v2.10.8
 	github.com/pion/rtp v1.10.6
 	github.com/pion/srtp/v3 v3.1.3

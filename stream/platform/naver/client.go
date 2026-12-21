@@ -7,12 +7,12 @@ import (
 	"net/http/cookiejar"
 	"net/url"
 	"path"
-	"path/filepath"
 	"strconv"
 	"strings"
 
 	"github.com/jaesung9507/nvver"
 	"github.com/jaesung9507/nvver/chzzk"
+	"github.com/jaesung9507/nvver/clip"
 	"github.com/jaesung9507/nvver/shoppinglive"
 	"github.com/jaesung9507/nvver/webtoon"
 
@@ -55,7 +55,7 @@ func (c *Client) Dial() error {
 			}
 
 			rawURL := playback.HLSPath()
-			if len(rawURL) <= 0 {
+			if rawURL == "" {
 				return fmt.Errorf("status: %s", liveDetail.Status)
 			}
 
@@ -90,14 +90,14 @@ func (c *Client) Dial() error {
 							continue
 						}
 
-						if ext := filepath.Ext(path.Base(parsedURL.Path)); ext == ".m3u8" {
+						if ext := strings.ToLower(path.Ext(parsedURL.Path)); ext == ".m3u8" {
 							hlsURL = parsedURL
 							resolution = currentResolution
 						}
 					}
 				}
 			} else {
-				if rawURL := playback.HLSPath(); len(rawURL) > 0 {
+				if rawURL := playback.HLSPath(); rawURL != "" {
 					hlsURL, err = url.Parse(rawURL)
 					if err != nil {
 						return err
@@ -112,17 +112,22 @@ func (c *Client) Dial() error {
 			log.Printf("[NAVER] clip title: %s", clipDetail.ClipTitle)
 			c.info.Title = clipDetail.ClipTitle
 
-			mp4URLs, err := client.GetClipMP4URL(clipDetail.ClipUID, clipDetail.VideoID)
+			video, err := client.GetClip(clipDetail.ClipUID, clipDetail.VideoID)
 			if err != nil {
 				return err
 			}
+			c.info.Title = video.Name()
 
-			for _, rawURL := range mp4URLs {
-				mp4URL, err = url.Parse(rawURL)
+			for _, rawURL := range video.URL {
+				parsedURL, err := url.Parse(rawURL)
 				if err != nil {
-					return err
+					continue
 				}
-				break
+
+				if ext := strings.ToLower(path.Ext(parsedURL.Path)); ext == ".mp4" {
+					mp4URL = parsedURL
+					break
+				}
 			}
 		}
 	case "tv.naver.com":
@@ -135,19 +140,61 @@ func (c *Client) Dial() error {
 				return err
 			}
 
-			playback, err := client.GetLivePlayback(broadcastID)
+			video, err := client.GetLiveInfo(broadcastID)
 			if err != nil {
 				return err
 			}
+			c.info.Title = video.Title
 
-			rawURL := playback.HLSPath()
-			if len(rawURL) <= 0 {
-				return fmt.Errorf("not found hls path: %v", playback)
+			rawURL := video.Playback.HLSPath()
+			if rawURL == "" {
+				return fmt.Errorf("not found hls path: %v", video.Playback)
 			}
 
 			hlsURL, err = url.Parse(rawURL)
 			if err != nil {
 				return err
+			}
+		} else if replayID, ok := strings.CutPrefix(c.url.Path, "/replays/"); ok {
+			replayID, err := strconv.ParseInt(replayID, 10, 64)
+			if err != nil {
+				return err
+			}
+
+			video, err := client.GetReplayInfo(replayID)
+			if err != nil {
+				return err
+			}
+			c.info.Title = video.Title
+
+			if rawURL := video.HLSPath(); rawURL != "" {
+				hlsURL, err = url.Parse(rawURL)
+				if err != nil {
+					return err
+				}
+			} else {
+				vods, err := client.GetReplayURL(video.ID, video.VODMediaURL)
+				if err != nil {
+					return err
+				}
+
+				resolution := 0
+				for _, info := range vods {
+					currentResolution := info.Width * info.Height
+					if resolution < currentResolution {
+						parsedURL, err := url.Parse(info.URL)
+						if err != nil {
+							continue
+						}
+
+						if ext := strings.ToLower(path.Ext(parsedURL.Path)); ext == ".m3u8" {
+							if !strings.Contains(parsedURL.Path, "/cmaf/") {
+								hlsURL = parsedURL
+								resolution = currentResolution
+							}
+						}
+					}
+				}
 			}
 		} else if shortClipID, ok := strings.CutPrefix(c.url.Path, "/shortclips/"); ok {
 			shortClipID, err := strconv.ParseInt(shortClipID, 10, 64)
@@ -155,12 +202,13 @@ func (c *Client) Dial() error {
 				return err
 			}
 
-			clip, err := client.GetShortClipInfo(shortClipID)
+			video, err := client.GetShortClipInfo(shortClipID)
 			if err != nil {
 				return err
 			}
+			c.info.Title = video.Title
 
-			vods, err := client.GetShortClipURL(clip.ShortClipID, clip.VODMediaURL)
+			vods, err := client.GetShortClipURL(video.ShortClipID, video.VODMediaURL)
 			if err != nil {
 				return err
 			}
@@ -174,7 +222,7 @@ func (c *Client) Dial() error {
 						continue
 					}
 
-					if ext := filepath.Ext(path.Base(parsedURL.Path)); ext == ".m3u8" {
+					if ext := strings.ToLower(path.Ext(parsedURL.Path)); ext == ".m3u8" {
 						if !strings.Contains(parsedURL.Path, "/cmaf/") {
 							hlsURL = parsedURL
 							resolution = currentResolution
@@ -188,7 +236,7 @@ func (c *Client) Dial() error {
 		client := webtoon.NewClient(httpClient)
 		if strings.HasPrefix(c.url.Path, "/cuts/") {
 			cutsID := c.url.Query().Get("id")
-			if len(cutsID) <= 0 {
+			if cutsID == "" {
 				return errors.New("not found cuts id")
 			}
 
@@ -214,8 +262,30 @@ func (c *Client) Dial() error {
 					continue
 				}
 
-				if ext := filepath.Ext(path.Base(parsedURL.Path)); ext == ".m3u8" {
+				if ext := strings.ToLower(path.Ext(parsedURL.Path)); ext == ".m3u8" {
 					hlsURL = parsedURL
+					break
+				}
+			}
+		}
+	case "m.naver.com":
+		if c.url.Path == "/shorts" || c.url.Path == "/shorts/" {
+			client := clip.NewClient(httpClient)
+			id := c.url.Query().Get("seedMediaId")
+			video, err := client.GetClip(id)
+			if err != nil {
+				return err
+			}
+			c.info.Title = video.Name()
+
+			for _, rawURL := range video.URL {
+				parsedURL, err := url.Parse(rawURL)
+				if err != nil {
+					continue
+				}
+
+				if ext := strings.ToLower(path.Ext(parsedURL.Path)); ext == ".mp4" {
+					mp4URL = parsedURL
 					break
 				}
 			}
