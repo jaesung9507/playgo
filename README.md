@@ -43,6 +43,7 @@ The following platforms are supported via direct URL input.
 | KICK | Live | https://kick.com/{channelSlug} |
 | KICK | Video | https://kick.com/{channelSlug}/videos/{uuid} |
 | KICK | Clip | https://kick.com/{channelSlug}/clips/{clipID} |
+| PeerTube | Video | https://peertube.org/w/{videoID} |
 | ReelShort | Episode | https://www.reelshort.com[/{lang}]/episodes/episode-{episodeNumber}-{seriesName}-{bookID}-{chapterID} |
 | GoodShort | Episode | https://www.goodshort.com/episode/{bookName}-{bookID}/{chapterName}-{chapterID} |
 | EarthCam | Live | https://(www.\|my)earthcam.com/{...}/[?cam={cam}] |

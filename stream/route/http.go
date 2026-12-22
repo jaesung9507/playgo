@@ -28,6 +28,7 @@ import (
 	"github.com/jaesung9507/playgo/stream/platform/naver"
 	"github.com/jaesung9507/playgo/stream/platform/obs"
 	"github.com/jaesung9507/playgo/stream/platform/pandatv"
+	"github.com/jaesung9507/playgo/stream/platform/peertube"
 	"github.com/jaesung9507/playgo/stream/platform/popkontv"
 	"github.com/jaesung9507/playgo/stream/platform/reelshort"
 	"github.com/jaesung9507/playgo/stream/platform/sbs"
@@ -96,6 +97,8 @@ func NewHTTPClient(ctx context.Context, parsedURL *url.URL) (stream.Client, erro
 		return tiktok.New(parsedURL), nil
 	case "naver.com":
 		return naver.New(parsedURL), nil
+	case "peertube.org":
+		return peertube.New(parsedURL), nil
 	case "dailymotion.com":
 		return dailymotion.New(parsedURL), nil
 	case "vimeo.com":
