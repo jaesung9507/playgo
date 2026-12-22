@@ -17,6 +17,7 @@ import (
 	"github.com/jaesung9507/playgo/stream/codec/h26x/h265"
 	"github.com/jaesung9507/playgo/stream/format/ts"
 	"github.com/jaesung9507/playgo/stream/platform/cime"
+	"github.com/jaesung9507/playgo/stream/platform/dailymotion"
 	"github.com/jaesung9507/playgo/stream/platform/earthcam"
 	"github.com/jaesung9507/playgo/stream/platform/ebs"
 	"github.com/jaesung9507/playgo/stream/platform/goodshort"
@@ -95,6 +96,8 @@ func NewHTTPClient(ctx context.Context, parsedURL *url.URL) (stream.Client, erro
 		return tiktok.New(parsedURL), nil
 	case "naver.com":
 		return naver.New(parsedURL), nil
+	case "dailymotion.com":
+		return dailymotion.New(parsedURL), nil
 	case "vimeo.com":
 		return vimeo.New(parsedURL), nil
 	case "youtube.com", "youtu.be", "youtubekids.com":
