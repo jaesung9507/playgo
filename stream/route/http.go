@@ -117,6 +117,14 @@ func NewHTTPClient(ctx context.Context, parsedURL *url.URL) (stream.Client, erro
 				return http.New(parsedURL, fn), nil
 			}
 
+			isPeerTube, err := CheckPeerTube(ctx, parsedURL)
+			if errors.Is(err, context.Canceled) {
+				return nil, err
+			}
+			if isPeerTube {
+				return peertube.New(parsedURL), nil
+			}
+
 			isWHEP, err := CheckWHEP(ctx, parsedURL.String())
 			if errors.Is(err, context.Canceled) {
 				return nil, err

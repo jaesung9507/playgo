@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log"
 	"net/url"
-	"strings"
 
 	"github.com/jaesung9507/playgo/secure"
 	"github.com/jaesung9507/playgo/stream"
@@ -27,24 +26,25 @@ func New(parsedURL *url.URL) *Client {
 func (c *Client) Dial() error {
 	client := (&secure.TLS{}).HTTPClient()
 	log.Printf("[PeerTube] dial: %s", c.url.String())
-	videoID, ok := strings.CutPrefix(c.url.Path, "/w/")
-	if !ok {
-		return fmt.Errorf("not supported url: %s", c.url.String())
-	}
 
-	video, err := GetVideo(client, c.url.Host, videoID)
+	video, err := GetVideo(client, c.url)
 	if err != nil {
 		return err
 	}
 	log.Printf("[PeerTube] video title: %s", video.Name)
 	c.info.Title = video.Name
-	c.info.Icon = GetIcon(c.url.Host)
+	c.info.Icon = GetIcon(c.url.Hostname())
 
 	if len(video.StreamingPlaylists) == 0 {
 		return fmt.Errorf("not found playlists: %s", video.Name)
 	}
 
-	mediaURL, err := url.Parse(video.StreamingPlaylists[0].PlaylistURL)
+	rawURL := video.StreamingPlaylists[0].PlaylistURL
+	if rawURL == "" {
+		return fmt.Errorf("not found playlist url: %s", video.Name)
+	}
+
+	mediaURL, err := url.Parse(rawURL)
 	if err != nil {
 		return err
 	}
