@@ -7,7 +7,7 @@ require (
 	github.com/bluenviron/gortmplib v1.0.5
 	github.com/bluenviron/gortsplib/v5 v5.6.7
 	github.com/bluenviron/mediacommon/v2 v2.9.7
-	github.com/datarhei/gosrt v0.13.0
+	github.com/datarhei/gosrt v0.15.0
 	github.com/deepch/vdk v0.0.20
 	github.com/dop251/goja v0.0.0-20261202220427-71e94f4462ff
 	github.com/google/uuid v1.6.0
@@ -17,14 +17,13 @@ require (
 	github.com/pion/srtp/v3 v3.1.3
 	github.com/pion/webrtc/v4 v4.2.26
 	github.com/wailsapp/wails/v3 v3.1.0
-	golang.org/x/net v0.62.0
+	golang.org/x/net v0.65.0
 )
 
 require (
 	github.com/abema/go-mp4 v1.7.4 // indirect
 	github.com/asticode/go-astikit v0.59.0 // indirect
 	github.com/asticode/go-astits v1.17.0 // indirect
-	github.com/benburkert/openpgp v0.0.0-20160410205803-c2471f86866c // indirect
 	github.com/bitly/go-simplejson v0.5.1 // indirect
 	github.com/coder/websocket v1.8.14 // indirect
 	github.com/dlclark/regexp2/v2 v2.14.0 // indirect
@@ -48,10 +47,10 @@ require (
 	github.com/pion/transport/v5 v5.1.5 // indirect
 	github.com/pion/turn/v5 v5.1.3 // indirect
 	github.com/wlynxg/anet v0.0.5 // indirect
-	golang.org/x/crypto v0.59.0 // indirect
+	golang.org/x/crypto v0.61.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/term v0.48.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/term v0.49.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 )
