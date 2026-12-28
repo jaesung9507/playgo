@@ -66,11 +66,27 @@ func GetVideo(client *http.Client, videoURL *url.URL) (*Video, error) {
 	return &video, nil
 }
 
+type Logo struct {
+	Type    string `json:"type"`
+	FileURL string `json:"fileUrl"`
+}
+
 type Config struct {
 	ServerVersion string `json:"serverVersion"`
 	Instance      struct {
 		Name string `json:"name"`
+		Logo []Logo `json:"logo"`
 	} `json:"instance"`
+}
+
+func (c *Config) GetFavicon() (faviconURL string) {
+	for _, logo := range c.Instance.Logo {
+		if logo.Type == "favicon" && logo.FileURL != "" {
+			return logo.FileURL
+		}
+	}
+
+	return
 }
 
 func GetConfig(ctx context.Context, client *http.Client, scheme, host string) (*Config, error) {
@@ -102,12 +118,4 @@ func GetConfig(ctx context.Context, client *http.Client, scheme, host string) (*
 	}
 
 	return &config, nil
-}
-
-func GetIcon(host string) string {
-	icons := map[string]string{
-		"peertube.org": "https://peertube-org.s3.de.io.cloud.ovh.net/uploads/878f9787-8d0f-4db1-b64b-1b75bec25310.png",
-	}
-
-	return icons[host]
 }

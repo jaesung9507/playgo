@@ -14,12 +14,14 @@ import (
 type Client struct {
 	info      stream.Info
 	url       *url.URL
+	config    *Config
 	hlsClient *hls.Client
 }
 
-func New(parsedURL *url.URL) *Client {
+func New(parsedURL *url.URL, config *Config) *Client {
 	return &Client{
-		url: parsedURL,
+		url:    parsedURL,
+		config: config,
 	}
 }
 
@@ -33,7 +35,7 @@ func (c *Client) Dial() error {
 	}
 	log.Printf("[PeerTube] video title: %s", video.Name)
 	c.info.Title = video.Name
-	c.info.Icon = GetIcon(c.url.Hostname())
+	c.info.Icon = c.config.GetFavicon()
 
 	if len(video.StreamingPlaylists) == 0 {
 		return fmt.Errorf("not found playlists: %s", video.Name)

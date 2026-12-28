@@ -8,15 +8,19 @@ import (
 	"github.com/jaesung9507/playgo/stream/platform/peertube"
 )
 
-func CheckPeerTube(ctx context.Context, parsedURL *url.URL) (bool, error) {
+func CheckPeerTube(ctx context.Context, parsedURL *url.URL) (*peertube.Config, error) {
 	if _, ok := peertube.ParseVideoPath(parsedURL.Path); !ok {
-		return false, nil
+		return nil, nil
 	}
 
 	config, err := peertube.GetConfig(ctx, (&secure.TLS{}).HTTPClient(), parsedURL.Scheme, parsedURL.Host)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 
-	return config.ServerVersion != "" && config.Instance.Name != "", nil
+	if config.ServerVersion == "" || config.Instance.Name == "" {
+		return nil, nil
+	}
+
+	return config, nil
 }

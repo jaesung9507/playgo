@@ -97,8 +97,6 @@ func NewHTTPClient(ctx context.Context, parsedURL *url.URL) (stream.Client, erro
 		return tiktok.New(parsedURL), nil
 	case "naver.com":
 		return naver.New(parsedURL), nil
-	case "peertube.org":
-		return peertube.New(parsedURL), nil
 	case "dailymotion.com":
 		return dailymotion.New(parsedURL), nil
 	case "vimeo.com":
@@ -117,12 +115,12 @@ func NewHTTPClient(ctx context.Context, parsedURL *url.URL) (stream.Client, erro
 				return http.New(parsedURL, fn), nil
 			}
 
-			isPeerTube, err := CheckPeerTube(ctx, parsedURL)
+			peertubeConfig, err := CheckPeerTube(ctx, parsedURL)
 			if errors.Is(err, context.Canceled) {
 				return nil, err
 			}
-			if isPeerTube {
-				return peertube.New(parsedURL), nil
+			if peertubeConfig != nil {
+				return peertube.New(parsedURL, peertubeConfig), nil
 			}
 
 			isWHEP, err := CheckWHEP(ctx, parsedURL.String())
