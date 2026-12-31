@@ -9,10 +9,10 @@ require (
 	github.com/bluenviron/mediacommon/v2 v2.9.7
 	github.com/datarhei/gosrt v0.15.0
 	github.com/deepch/vdk v0.0.20
-	github.com/dop251/goja v0.0.0-20261202220427-71e94f4462ff
+	github.com/dop251/goja v0.0.0-20261230221936-7d7fc5d13c9e
 	github.com/google/uuid v1.6.0
 	github.com/jaesung9507/nvver v1.4.0
-	github.com/kkdai/youtube/v2 v2.10.8
+	github.com/kkdai/youtube/v2 v2.12.0
 	github.com/pion/rtp v1.10.6
 	github.com/pion/srtp/v3 v3.1.3
 	github.com/pion/webrtc/v4 v4.2.26
@@ -26,12 +26,12 @@ require (
 	github.com/asticode/go-astits v1.17.0 // indirect
 	github.com/bitly/go-simplejson v0.5.1 // indirect
 	github.com/coder/websocket v1.8.14 // indirect
-	github.com/dlclark/regexp2/v2 v2.14.0 // indirect
+	github.com/dlclark/regexp2/v2 v2.19.0 // indirect
 	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/go-sourcemap/sourcemap v2.1.4+incompatible // indirect
 	github.com/godbus/dbus/v5 v5.2.2 // indirect
-	github.com/google/pprof v0.0.0-20261202234627-4b15199a2382 // indirect
+	github.com/google/pprof v0.0.0-20261230204839-d7239a2d8d7f // indirect
 	github.com/gorilla/websocket v1.5.3 // indirect
 	github.com/pion/datachannel v1.6.4 // indirect
 	github.com/pion/dtls/v3 v3.1.15 // indirect
