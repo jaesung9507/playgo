@@ -9,7 +9,7 @@ info:
   productName: "PlayGo" # The name of the application
   productIdentifier: "com.jae_sung.playgo" # The unique product identifier
   description: "A simple streaming video player." # The application description
-  copyright: "© 2023-2026 Jae-Sung" # Copyright text
+  copyright: "© 2023-2027 Jae-Sung" # Copyright text
   # comments: "Some Product Comments" # Comments
   version: "0.0.1" # The application version
   # cfBundleIconName: "appicon" # The macOS icon name in Assets.car icon bundles (optional)

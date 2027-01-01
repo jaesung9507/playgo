@@ -23,7 +23,7 @@ Unicode true
 ## !define INFO_COMPANYNAME    "My Company" # Default "Jae-Sung"
 ## !define INFO_PRODUCTNAME    "My Product Name" # Default "PlayGo"
 ## !define INFO_PRODUCTVERSION "1.0.0"     # Default "0.1.0"
-## !define INFO_COPYRIGHT      "(c) Now, My Company" # Default "© 2023-2026 Jae-Sung"
+## !define INFO_COPYRIGHT      "(c) Now, My Company" # Default "© 2023-2027 Jae-Sung"
 ###
 ## !define PRODUCT_EXECUTABLE  "Application.exe"      # Default "${INFO_PROJECTNAME}.exe"
 ## !define UNINST_KEY_NAME     "UninstKeyInRegistry"  # Default "${INFO_COMPANYNAME}${INFO_PRODUCTNAME}"

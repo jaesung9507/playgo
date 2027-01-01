@@ -54,7 +54,7 @@ func main() {
 	// 'Mac' options tailor the application when running an macOS.
 	app := application.New(application.Options{
 		Name:        "PlayGo",
-		Description: "© 2023-2026 Jae-Sung",
+		Description: "© 2023-2027 Jae-Sung",
 		Icon:        platformIcon(),
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
